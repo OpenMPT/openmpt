@@ -236,10 +236,32 @@ static std::vector<SAMPLEINDEX> AllocateXMSamples(CSoundFile &sndFile, SAMPLEIND
 }
 
 
+enum TrackerVersions
+{
+	verUnknown         =   0x00,  // Probably not made with MPT
+	verOldModPlug      =   0x01,  // Made with MPT Alpha / Beta
+	verNewModPlug      =   0x02,  // Made with MPT (not Alpha / Beta)
+	verModPlugBidiFlag =   0x04,  // MPT up to v1.11 sets both normal loop and pingpong loop flags
+	verOpenMPT         =   0x08,  // Made with OpenMPT
+	verConfirmed       =   0x10,  // We are very sure that we found the correct tracker version.
+
+	verFT2Generic      =   0x20,  // "FastTracker v2.00", but FastTracker has NOT been ruled out
+	verOther           =   0x40,  // Something we don't know, testing for DigiTrakker.
+	verFT2Clone        =   0x80,  // NOT FT2: itype changed between instruments, or \0 found in song title
+	verPlayerPRO       =  0x100,  // Could be PlayerPRO
+	verDigiTrakker     =  0x200,  // Probably DigiTrakker
+	verUNMO3           =  0x400,
+	verIT2XM           =  0x800,  // IT2XM by Phoenix/Hornet
+	verEmptyOrders     = 0x1000,  // Allow empty order list like in OpenMPT (FT2 just plays pattern 0 if the order list is empty according to the header)
+};
+DECLARE_FLAGSET(TrackerVersions)
+
+
 // Read .XM patterns
-static void ReadXMPatterns(FileReader &file, const XMFileHeader &fileHeader, CSoundFile &sndFile)
+static FlagSet<TrackerVersions> ReadXMPatterns(FileReader &file, const XMFileHeader &fileHeader, CSoundFile &sndFile)
 {
 	const bool isNitroTracker = !memcmp(fileHeader.trackerName, "NitroTracker", 13);
+	FlagSet<TrackerVersions> tracker = verUnknown;
 
 	// Reading patterns
 	sndFile.Patterns.ResizeArray(fileHeader.patterns);
@@ -271,16 +293,17 @@ static void ReadXMPatterns(FileReader &file, const XMFileHeader &fileHeader, CSo
 		if(pat >= MAX_PATTERNS || !sndFile.Patterns.Insert(pat, numRows) || packedSize == 0)
 			continue;
 
-		enum PatternFlags
+		enum PatternFlags : uint8
 		{
-			isPackByte		= 0x80,
-			allFlags		= 0xFF,
+			isPackByte    = 0x80,
+			allFlagsSet   = 0x9F,
+			noPackByte    = 0xFF,
 
-			notePresent		= 0x01,
-			instrPresent	= 0x02,
-			volPresent		= 0x04,
-			commandPresent	= 0x08,
-			paramPresent	= 0x10,
+			notePresent    = 0x01,
+			instrPresent   = 0x02,
+			volPresent     = 0x04,
+			commandPresent = 0x08,
+			paramPresent   = 0x10,
 		};
 
 		for(auto &m : sndFile.Patterns[pat])
@@ -294,12 +317,18 @@ static void ReadXMPatterns(FileReader &file, const XMFileHeader &fileHeader, CSo
 			if(info & isPackByte)
 			{
 				// Interpret byte as flag set.
-				if(info & notePresent) m.note = patternChunk.ReadUint8();
+				if(info & notePresent)
+					m.note = patternChunk.ReadUint8();
+				// There are two tools whose output vaguely looks like old MPT versions, but they can be fingerprinted through nonsensical pattern packing:
+				// Old UNMO3 and Phoenix/Hornet's IT2XM use the pack byte even when all fields of a pattern cell are in use, effectively wasting a byte.
+				// IT2XM also writes the parameter bytes for effects even if it's 0 (see below).
+				if(info == allFlagsSet && tracker == verUnknown)
+					tracker = verUNMO3 | verIT2XM;
 			} else
 			{
 				// Interpret byte as note, read all other pattern fields as well.
 				m.note = info;
-				info = allFlags;
+				info = noPackByte;
 			}
 
 			if(info & instrPresent) m.instr = patternChunk.ReadUint8();
@@ -320,6 +349,13 @@ static void ReadXMPatterns(FileReader &file, const XMFileHeader &fileHeader, CSo
 
 			if(command | m.param)
 			{
+				if(!m.param && info != noPackByte)
+				{
+					if(info & paramPresent)
+						tracker = verIT2XM;
+					else
+						tracker.reset(verIT2XM);
+				}
 				CSoundFile::ConvertModCommand(m, command, m.param);
 			} else
 			{
@@ -359,27 +395,9 @@ static void ReadXMPatterns(FileReader &file, const XMFileHeader &fileHeader, CSo
 			}
 		}
 	}
+
+	return tracker;
 }
-
-
-enum TrackerVersions
-{
-	verUnknown         =  0x00,  // Probably not made with MPT
-	verOldModPlug      =  0x01,  // Made with MPT Alpha / Beta
-	verNewModPlug      =  0x02,  // Made with MPT (not Alpha / Beta)
-	verModPlugBidiFlag =  0x04,  // MPT up to v1.11 sets both normal loop and pingpong loop flags
-	verOpenMPT         =  0x08,  // Made with OpenMPT
-	verConfirmed       =  0x10,  // We are very sure that we found the correct tracker version.
-
-	verFT2Generic      =  0x20,  // "FastTracker v2.00", but FastTracker has NOT been ruled out
-	verOther           =  0x40,  // Something we don't know, testing for DigiTrakker.
-	verFT2Clone        =  0x80,  // NOT FT2: itype changed between instruments, or \0 found in song title
-	verPlayerPRO       = 0x100,  // Could be PlayerPRO
-	verDigiTrakker     = 0x200,  // Probably DigiTrakker
-	verUNMO3           = 0x400,  // TODO: UNMO3-ed XMs are detected as MPT 1.16
-	verEmptyOrders     = 0x800,  // Allow empty order list like in OpenMPT (FT2 just plays pattern 0 if the order list is empty according to the header)
-};
-DECLARE_FLAGSET(TrackerVersions)
 
 
 static bool ValidateHeader(const XMFileHeader &fileHeader)
@@ -719,7 +737,9 @@ bool CSoundFile::ReadXM(FileReader &file, ModLoadingFlags loadFlags)
 
 	if(fileHeader.version >= 0x0104)
 	{
-		ReadXMPatterns(file, fileHeader, *this);
+		auto patternTracker = ReadXMPatterns(file, fileHeader, *this);
+		if(patternTracker != verUnknown && madeWith[verNewModPlug])
+			madeWith = patternTracker | verConfirmed;
 	}
 
 	bool isOXM = false;
@@ -764,12 +784,12 @@ bool CSoundFile::ReadXM(FileReader &file, ModLoadingFlags loadFlags)
 				madeWithTracker = UL_("ModPlug Tracker 1.0 alpha");
 			} else if(instrHeader.size == 263)
 			{
-				// ModPlug Tracker Beta (Beta 1 still behaves like Alpha, but Beta 3.3 does it this way)
-				m_dwLastSavedWithVersion = MPT_V("1.00.00.B3");
+				// ModPlug Tracker Beta (Beta 1 still behaves like Alpha, but Beta 2 does it this way)
+				m_dwLastSavedWithVersion = MPT_V("1.00.00.B2");
 				madeWithTracker = UL_("ModPlug Tracker 1.0 beta");
 			} else
 			{
-				// WTF?
+				// WTF? hallowed be thy name.xm by Mahtiviikinki has size == 248 and size == 33
 				madeWith = (verUnknown | verConfirmed);
 			}
 		} else if(instrHeader.numSamples == 0)
@@ -1014,7 +1034,16 @@ bool CSoundFile::ReadXM(FileReader &file, ModLoadingFlags loadFlags)
 
 	if(madeWith[verConfirmed])
 	{
-		if(madeWith[verModPlugBidiFlag])
+		if(madeWith[verUNMO3] && !madeWith[verIT2XM])
+		{
+			madeWithTracker = UL_("UNMO3");
+		} else if(!madeWith[verUNMO3] && madeWith[verIT2XM])
+		{
+			madeWithTracker = UL_("IT2XM");
+		} else if(madeWith[verUNMO3] && madeWith[verIT2XM])
+		{
+			madeWithTracker = UL_("UNMO3 / IT2XM");
+		} else if(madeWith[verModPlugBidiFlag])
 		{
 			m_dwLastSavedWithVersion = MPT_V("1.11");
 			madeWithTracker = UL_("ModPlug Tracker 1.0 - 1.11");
