@@ -86,6 +86,7 @@ bool MidiInOutEditor::OpenEditor(CWnd *parent)
 	}
 	m_paramCombo.SetRedraw(TRUE);
 	m_paramCombo.SetCurSel(0);
+	m_paramEdit.SetLimitText(0);  // Unlikely that the default 32767 character limit is an issue for parametered macros, but remove the limit anyway
 	if(!plugin.m_parameterMacros.empty())
 		m_paramEdit.SetWindowText(mpt::ToCString(mpt::Charset::ASCII, plugin.m_parameterMacros[0].first));
 	m_locked = false;
@@ -123,6 +124,7 @@ void MidiInOutEditor::UpdateMidiDump()
 			m_formattedDump += mpt::afmt::HEX0<2>(c);
 		}
 	}
+	m_dumpEdit.SetLimitText(0);  // Defaults to 32767 characters, which may not be enough for long SysEx dumps
 	m_dumpEdit.SetWindowText(mpt::ToCString(mpt::Charset::ASCII, m_formattedDump));
 }
 
