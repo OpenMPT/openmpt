@@ -46,9 +46,6 @@
 #define  STDIN_FILENO _fileno(stdin)
 #define STDOUT_FILENO _fileno(stdout)
 #define STDERR_FILENO _fileno(stderr)
-#if 0  /* OpenMPT */
-#define
-#endif  /* OpenMPT */
 
 #else
 
