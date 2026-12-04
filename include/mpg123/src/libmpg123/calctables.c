@@ -71,7 +71,7 @@ static short *mapend[9][3];
 static unsigned short n_slen2[512]; /* MPEG 2.0 slen for 'normal' mode */
 static unsigned short i_slen2[256]; /* MPEG 2.0 slen for intensity stereo */
 
-static real gainpow2[256+118+4];
+static real gainpow2[256+118+4+1];
 
 #include "l3bandgain.h"
 #include "init_layer3.h"

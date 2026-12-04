@@ -6,7 +6,7 @@
 	It is envisioned to include this compat header instead of any of the "standard" headers, to catch compatibility issues.
 	So, don't include stdlib.h or string.h ... include compat.h.
 
-	copyright 2007-23 by the mpg123 project - free software under the terms of the LGPL 2.1
+	copyright 2007-26 by the mpg123 project - free software under the terms of the LGPL 2.1
 	see COPYING and AUTHORS files in distribution or http://mpg123.org
 	initially written by Thomas Orgis
 */
@@ -38,7 +38,30 @@
 #endif
 
 #ifdef HAVE_UNISTD_H
+
 #include <unistd.h>
+
+#elif defined(_WIN32)
+
+#define  STDIN_FILENO _fileno(stdin)
+#define STDOUT_FILENO _fileno(stdout)
+#define STDERR_FILENO _fileno(stderr)
+#if 0  /* OpenMPT */
+#define
+#endif  /* OpenMPT */
+
+#else
+
+#ifndef  STDIN_FILENO
+#define  STDIN_FILENO 0
+#endif
+#ifndef STDOUT_FILENO
+#define STDOUT_FILENO 1
+#endif
+#ifndef STDERR_FILENO
+#define STDERR_FILENO 2
+#endif
+
 #endif
 
 /* Types, types, types. */
@@ -62,6 +85,9 @@
 #endif
 #ifndef ULONG_MAX
 #define ULONG_MAX ((unsigned long)-1)
+#endif
+#ifndef UINT_MAX
+#define UINT_MAX ((unsigned int)-1)
 #endif
 
 #ifndef INT64_MAX
@@ -267,7 +293,6 @@ int INT123_win32_utf8_wide(const char *const mbptr, wchar_t **wptr, size_t *bufl
 #endif
 
 #ifndef NO_DIR  /* OpenMPT */
-
 /*
 	A little bit of path abstraction: We always work with plain char strings
 	that usually represent POSIX-ish UTF-8 paths (something like c:/some/file
@@ -315,7 +340,6 @@ char* INT123_compat_nextfile(struct compat_dir*);
 /* Get the next entry that is a directory (or symlink to one).
    The returned string is a copy that needs to be freed after use. */
 char* INT123_compat_nextdir (struct compat_dir*);
-
 #endif // NO_DIR  /* OpenMPT */
 
 #ifdef USE_MODULES
@@ -347,7 +371,7 @@ size_t INT123_unintr_fwrite(const void *ptr, size_t size, size_t nmemb, FILE *st
 #include "../common/true.h"
 
 #ifndef NO_CATCHSIGNAL  /* OpenMPT */
-#if (!defined(WIN32) || defined (__CYGWIN__)) && defined(HAVE_SIGNAL_H)
+#if (!defined(_WIN32) || defined (__CYGWIN__)) && defined(HAVE_SIGNAL_H)
 void (*INT123_catchsignal(int signum, void(*handler)(int)))(int);
 #endif
 #endif // NO_CATCHSIGNAL  /* OpenMPT */
