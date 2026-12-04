@@ -1,4 +1,4 @@
-libmpg123 library version 1.33.7 (2026-08-02).
+libmpg123 library version 1.33.8 (2026-12-04).
 The following changes have been made:
  *  `ports/generic/config.h` has been added for build system independent builds.
  *  `src/compat/compat.c` has been modified to silence MSVC static analyzer
