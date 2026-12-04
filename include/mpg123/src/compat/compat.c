@@ -46,7 +46,6 @@
 #include "../common/debug.h"
 
 #ifndef NO_ENV  /* OpenMPT */
-
 #ifndef WINDOWS_UWP
 
 char *INT123_compat_getenv(const char* name)
@@ -71,7 +70,6 @@ char *INT123_compat_getenv(const char* name)
 }
 
 #endif
-
 #endif // NO_ENV  /* OpenMPT */
 
 #include "wpathconv.h"
@@ -170,7 +168,6 @@ int INT123_compat_fclose(FILE *stream)
 }
 
 #ifndef NO_FILEMODE  /* OpenMPT */
-
 void INT123_compat_binmode(int fd, int enable)
 {
 #if   defined(HAVE__SETMODE)
@@ -181,11 +178,9 @@ void INT123_compat_binmode(int fd, int enable)
 	setmode(fd, enable ? O_BINARY : O_TEXT);
 #endif
 }
-
 #endif // NO_FILEMODE  /* OpenMPT */
 
 #ifndef NO_DIR  /* OpenMPT */
-
 #ifndef WINDOWS_UWP
 
 /*
@@ -444,7 +439,6 @@ char* INT123_compat_nextdir(struct compat_dir *cd)
 }
 
 #endif
-
 #endif // NO_DIR  /* OpenMPT */
 
 // Revisit logic of write():
@@ -469,7 +463,13 @@ size_t INT123_unintr_write(int fd, void const *buffer, size_t bytes)
 	while(bytes)
 	{
 		errno = 0;
+#if defined(MPG123_COMPAT_MSVCRT_IO)
+		// The MSVCRT function is with size in unsigned int.
+		unsigned int byte_part = bytes > UINT_MAX ? UINT_MAX : (unsigned int)bytes;
+		ptrdiff_t part = _write(fd, (char*)buffer+written, byte_part);
+#else
 		ptrdiff_t part = write(fd, (char*)buffer+written, bytes);
+#endif
 		// Just on short writes, we do not abort. Only when
 		// there was no successful operation (even zero write) at all.
 		// Any other error than EINTR ends things here.
@@ -497,7 +497,13 @@ size_t INT123_unintr_read(int fd, void *buffer, size_t bytes)
 	while(bytes)
 	{
 		errno = 0;
+#if defined(MPG123_COMPAT_MSVCRT_IO)
+		// The MSVCRT function is with size in unsigned int.
+		unsigned int byte_part = bytes > UINT_MAX ? UINT_MAX : (unsigned int)bytes;
+		ptrdiff_t part = _read(fd, (char*)buffer+got, byte_part);
+#else
 		ptrdiff_t part = read(fd, (char*)buffer+got, bytes);
+#endif
 		if(part > 0) // == 0 is end of file
 		{
 			bytes -= part;
