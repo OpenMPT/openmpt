@@ -46,7 +46,6 @@
 #include "../common/debug.h"
 
 #ifndef NO_ENV  /* OpenMPT */
-
 #ifndef WINDOWS_UWP
 
 char *INT123_compat_getenv(const char* name)
@@ -71,7 +70,6 @@ char *INT123_compat_getenv(const char* name)
 }
 
 #endif
-
 #endif // NO_ENV  /* OpenMPT */
 
 #include "wpathconv.h"
@@ -170,7 +168,6 @@ int INT123_compat_fclose(FILE *stream)
 }
 
 #ifndef NO_FILEMODE  /* OpenMPT */
-
 void INT123_compat_binmode(int fd, int enable)
 {
 #if   defined(HAVE__SETMODE)
@@ -181,11 +178,9 @@ void INT123_compat_binmode(int fd, int enable)
 	setmode(fd, enable ? O_BINARY : O_TEXT);
 #endif
 }
-
 #endif // NO_FILEMODE  /* OpenMPT */
 
 #ifndef NO_DIR  /* OpenMPT */
-
 #ifndef WINDOWS_UWP
 
 /*
@@ -444,7 +439,6 @@ char* INT123_compat_nextdir(struct compat_dir *cd)
 }
 
 #endif
-
 #endif // NO_DIR  /* OpenMPT */
 
 // Revisit logic of write():

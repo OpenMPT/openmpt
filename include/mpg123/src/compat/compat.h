@@ -267,7 +267,6 @@ int INT123_win32_utf8_wide(const char *const mbptr, wchar_t **wptr, size_t *bufl
 #endif
 
 #ifndef NO_DIR  /* OpenMPT */
-
 /*
 	A little bit of path abstraction: We always work with plain char strings
 	that usually represent POSIX-ish UTF-8 paths (something like c:/some/file
@@ -315,7 +314,6 @@ char* INT123_compat_nextfile(struct compat_dir*);
 /* Get the next entry that is a directory (or symlink to one).
    The returned string is a copy that needs to be freed after use. */
 char* INT123_compat_nextdir (struct compat_dir*);
-
 #endif // NO_DIR  /* OpenMPT */
 
 #ifdef USE_MODULES

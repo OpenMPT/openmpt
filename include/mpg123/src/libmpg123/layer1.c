@@ -42,10 +42,10 @@ static int check_balloc(mpg123_handle *fr, unsigned int *balloc, unsigned int *e
 		return -1; \
 	} \
 
-static int I_step_one(unsigned int balloc[], unsigned int scale_index[2][SBLIMIT],mpg123_handle *fr)
+static int I_step_one(unsigned int balloc[], unsigned int scale_index[], mpg123_handle *fr)
 {
-	unsigned int *ba=balloc;
-	unsigned int *sca = (unsigned int *) scale_index;
+	unsigned int *ba  = balloc;
+	unsigned int *sca = scale_index;
 
 	if(fr->stereo == 2)
 	{
@@ -115,13 +115,13 @@ static int I_step_one(unsigned int balloc[], unsigned int scale_index[2][SBLIMIT
 /* Something sane in place of undefined (-1)<<n. Well, not really. */
 #define MINUS_SHIFT(n) ( (int)(((unsigned int)-1)<<(n)) )
 
-static int I_step_two(real fraction[2][SBLIMIT],unsigned int balloc[2*SBLIMIT], unsigned int scale_index[2][SBLIMIT],mpg123_handle *fr)
+static int I_step_two(real fraction[2][SBLIMIT],unsigned int balloc[], unsigned int scale_index[], mpg123_handle *fr)
 {
 	int i,n;
 	int smpb[2*SBLIMIT]; /* values: 0-65535 */
 	int *sample;
 	register unsigned int *ba;
-	register unsigned int *sca = (unsigned int *) scale_index;
+	register unsigned int *sca = scale_index;
 
 	if(fr->stereo == 2)
 	{
@@ -213,7 +213,7 @@ int INT123_do_layer1(mpg123_handle *fr)
 	int clip=0;
 	int i,stereo = fr->stereo;
 	unsigned int balloc[2*SBLIMIT];
-	unsigned int scale_index[2][SBLIMIT];
+	unsigned int scale_index[2*SBLIMIT];
 	real (*fraction)[SBLIMIT] = fr->layer1.fraction; /* fraction[2][SBLIMIT] */
 	int single = fr->single;
 
