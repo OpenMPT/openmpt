@@ -1,7 +1,7 @@
 /*
 	layer3.c: the layer 3 decoder
 
-	copyright 1995-2021 by the mpg123 project - free software under the terms of the LGPL 2.1
+	copyright 1995-2026 by the mpg123 project - free software under the terms of the LGPL 2.1
 	see COPYING and AUTHORS files in distribution or http://mpg123.org
 	initially written by Michael Hipp
 
@@ -23,6 +23,14 @@
 #include "getbits.h"
 #include "../common/debug.h"
 
+// Limit accesses to gainpow2 table, necessary for very small gains that result
+// in (near) zero samples anyway. Proper encoders encode zero to begin with, but
+// we must deal with garbage.
+static const int gainpow2_maxidx = (256+118+4+1)-1;
+#define GAINPOW2_LIMIT(fr,i,base) do { \
+  if( (base)-(fr)->gainpow2+(i) > (gainpow2_maxidx)) \
+    (i) = (fr)->gainpow2 + gainpow2_maxidx - (base); \
+  } while(0)
 
 /* Predeclare the assembly routines, only called from wrappers here. */
 void INT123_dct36_3dnow   (real *,real *,real *,const real *,real *);
@@ -37,6 +45,11 @@ void INT123_dct36_neon64  (real *,real *,real *,const real *,real *);
 #if 0
 #define CUT_SFB21
 #endif
+
+// MPEG 1 has 8 long bands, MPEG 2.x 6 long bands in mixed blocks.
+#define MIXED_LONG_BANDS(fr) (fr->hdr.lsf ? 6 : 8)
+// Index for short/mixed block scale factors. You provide nlb=long bands if mixed, msfb=sfb offset (3 if mixed).
+#define SHORTMIX_IDX(nlb, msfb, sfb, lwin) ( (nlb) + 3*( (sfb)-(msfb) ) + (lwin) )
 
 #include "l3tabs.h"
 #include "l3bandgain.h"
@@ -65,6 +78,8 @@ struct gr_info_s
 	unsigned preflag;
 	unsigned scalefac_scale;
 	unsigned count1table_select;
+	// Flag for 'no i-stereo here / for this scale factor index'.
+	unsigned char no_i_stereo[39];
 #ifdef REAL_IS_FIXED
 	const real *full_gain[3];
 	const real *pow2gain;
@@ -104,6 +119,7 @@ void INT123_init_layer3_stuff(mpg123_handle *fr, real (*gainpow2_func)(mpg123_ha
 #else
 	for(i=-256;i<118+4;i++)
 		fr->gainpow2[i+256] = gainpow2_func(fr,i);
+	fr->gainpow2[i+256] = 0; // end value as clear zero
 #endif
 
 	for(j=0;j<9;j++)
@@ -131,7 +147,6 @@ void INT123_init_layer3_stuff(mpg123_handle *fr, real (*gainpow2_func)(mpg123_ha
 /* read additional side information (for MPEG 1 and MPEG 2) */
 static int III_get_side_info(mpg123_handle *fr, struct III_sideinfo *si,int stereo, int ms_stereo,long sfreq,int single)
 {
-	int ch, gr;
 	int powdiff = (single == SINGLE_MIX) ? 4 : 0;
 
 	const int tabs[2][5] = { { 2,9,5,3,4 } , { 1,8,1,2,9 } };
@@ -192,14 +207,14 @@ static int III_get_side_info(mpg123_handle *fr, struct III_sideinfo *si,int ster
 	else 
 	si->private_bits = getbits(fr, tab[3]);
 
-	if(!fr->hdr.lsf) for(ch=0; ch<stereo; ch++)
+	if(!fr->hdr.lsf) for(int ch=0; ch<stereo; ch++)
 	{
 		si->ch[ch].gr[0].scfsi = -1;
 		si->ch[ch].gr[1].scfsi = getbits(fr, 4);
 	}
 
-	for (gr=0; gr<tab[0]; gr++)
-	for (ch=0; ch<stereo; ch++)
+	for (int gr=0; gr<tab[0]; gr++)
+	for (int ch=0; ch<stereo; ch++)
 	{
 		register struct gr_info_s *gr_info = &(si->ch[ch].gr[gr]);
 		unsigned int qss;
@@ -255,6 +270,18 @@ static int III_get_side_info(mpg123_handle *fr, struct III_sideinfo *si,int ster
 				if(NOQUIET) error("Blocktype == 0 and window-switching == 1 not allowed.");
 				return 1;
 			}
+			if(gr_info->block_type == 2 && gr_info->mixed_block_flag)
+			{
+				if(NOQUIET && !(fr->decflags & MIXED_BLOCK_FOUND))
+					fprintf(stderr, "Warning: Stream with mixed blocks. Rare and not well tested.\n");
+				fr->decflags |= MIXED_BLOCK_FOUND;
+				if(fr->hdr.lsf)
+				{
+					if(NOQUIET && !(fr->decflags & MIXED_LSF_FOUND))
+						fprintf(stderr, "Warning: MPEG 2.x Stream with mixed blocks. Never seen that before.\n");	
+					fr->decflags |= MIXED_LSF_FOUND;
+				}
+			}
 
 			/* region_count/start parameters are implicit in this case. */       
 			if( (!fr->hdr.lsf || (gr_info->block_type == 2)) && !fr->hdr.mpeg25)
@@ -278,7 +305,7 @@ static int III_get_side_info(mpg123_handle *fr, struct III_sideinfo *si,int ster
 				else
 				{
 					gr_info->region1start = 54>>1;
-					gr_info->region2start = 576>>1; 
+					gr_info->region2start = 576>>1;
 				} 
 			}
 		}
@@ -309,7 +336,7 @@ static int III_get_side_info(mpg123_handle *fr, struct III_sideinfo *si,int ster
 
 
 /* read scalefactors */
-static int III_get_scale_factors_1(mpg123_handle *fr, int *scf,struct gr_info_s *gr_info,int ch,int gr)
+static int III_get_scale_factors_1(mpg123_handle *fr, int *scf, struct gr_info_s *gr_info, int i_stereo)
 {
 	const unsigned char slen[2][16] =
 	{
@@ -319,6 +346,7 @@ static int III_get_scale_factors_1(mpg123_handle *fr, int *scf,struct gr_info_s 
 	int numbits;
 	int num0 = slen[0][gr_info->scalefac_compress];
 	int num1 = slen[1][gr_info->scalefac_compress];
+	int *scf0 = scf;
 
 	if(gr_info->block_type == 2)
 	{
@@ -396,6 +424,13 @@ static int III_get_scale_factors_1(mpg123_handle *fr, int *scf,struct gr_info_s 
 		}
 	}
 
+	// In MPEG 1, the value 7 is the invalid index, for all.
+	if(i_stereo)
+	{
+		for(int i=0; i<39; ++i)
+			gr_info->no_i_stereo[i] = (scf0[i] == 7);
+	}
+
 	return numbits;
 }
 
@@ -403,7 +438,8 @@ static int III_get_scale_factors_1(mpg123_handle *fr, int *scf,struct gr_info_s 
 static int III_get_scale_factors_2(mpg123_handle *fr, int *scf,struct gr_info_s *gr_info,int i_stereo)
 {
 	const unsigned char *pnt;
-	int i,j,n=0,numbits=0;
+	unsigned char *nois = gr_info->no_i_stereo;
+	int n=0,numbits=0;
 	unsigned int slen, slen2;
 
 	const unsigned char stab[3][6][4] =
@@ -439,30 +475,49 @@ static int III_get_scale_factors_2(mpg123_handle *fr, int *scf,struct gr_info_s 
 	pnt = stab[n][(slen>>12)&0x7];
 
 	slen2 = slen;
-	for(i=0;i<4;i++)
+	for(int i=0;i<4;i++)
 	{
 		int num = slen2 & 0x7;
 		slen2 >>= 3;
-		if(num)
-			numbits += pnt[i] * num;
+		// Branch more expensive than the mul+add (tested on 10th gen i7): if(num)
+		numbits += pnt[i] * num;
 	}
 	if(numbits > gr_info->part2_3_length)
 		return -1;
 
-	for(i=0;i<4;i++)
+	for(int i=0;i<4;i++)
 	{
 		int num = slen & 0x7;
 		slen >>= 3;
 		if(num)
 		{
-			for(j=0;j<(int)(pnt[i]);j++) *scf++ = getbits_fast(fr, num);
+			unsigned char limit = (1<<num)-1;
+			for(int j=0;j<(int)(pnt[i]);j++)
+			{
+				*scf = getbits_fast(fr, num);
+				if(i_stereo)
+					*nois++ = (*scf == limit);
+				++scf;
+			}
 		}
 		else
-		for(j=0;j<(int)(pnt[i]);j++) *scf++ = 0;
+		{
+			for(int j=0;j<(int)(pnt[i]);j++)
+			{
+				*scf++ = 0;
+				if(i_stereo)
+					*nois++ = 1; // 0 bit is all-invalid for i-stereo
+			}
+		}
 	}
 
 	n = (n << 1) + 1;
-	for(i=0;i<n;i++) *scf++ = 0;
+	for(int i=0;i<n;i++)
+	{
+		*scf++ = 0;
+		if(i_stereo)
+			*nois++ = 1; // Feels right do do that here, too.
+	}
 
 	return numbits;
 }
@@ -635,20 +690,23 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
 					CHECK_XRPNT_SET;
 					lwin  = *m++;
 					cb    = *m++;
+					int gpi = (*scf++) << shift;
 					if(lwin == 3)
 					{
+						GAINPOW2_LIMIT(fr, gpi, gr_info->pow2gain);
 #ifdef REAL_IS_FIXED
-						gainpow2_scale_idx = (int)(gr_info->pow2gain + (*scf << shift) - fr->gainpow2);
+						gainpow2_scale_idx = (int)(gr_info->pow2gain + gpi - fr->gainpow2);
 #endif
-						v = gr_info->pow2gain[(*scf++) << shift];
+						v = gr_info->pow2gain[gpi];
 						step = 1;
 					}
 					else
 					{
+						GAINPOW2_LIMIT(fr, gpi, gr_info->full_gain[lwin]);
 #ifdef REAL_IS_FIXED
-						gainpow2_scale_idx = (int)(gr_info->full_gain[lwin] + (*scf << shift) - fr->gainpow2);
+						gainpow2_scale_idx = (int)(gr_info->full_gain[lwin] + gpi - fr->gainpow2);
 #endif
-						v = gr_info->full_gain[lwin][(*scf++) << shift];
+						v = gr_info->full_gain[lwin][gpi];
 						step = 3;
 					}
 				}
@@ -767,20 +825,23 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
 						CHECK_XRPNT_SET;
 						lwin = *m++;
 						cb = *m++;
+						int gpi = (*scf++) << shift;
 						if(lwin == 3)
 						{
+							GAINPOW2_LIMIT(fr,gpi,gr_info->pow2gain);
 #ifdef REAL_IS_FIXED
-							gainpow2_scale_idx = (int)(gr_info->pow2gain + (*scf << shift) - fr->gainpow2);
+							gainpow2_scale_idx = (int)(gr_info->pow2gain + gpi - fr->gainpow2);
 #endif
-							v = gr_info->pow2gain[(*scf++) << shift];
+							v = gr_info->pow2gain[gpi];
 							step = 1;
 						}
 						else
 						{
+							GAINPOW2_LIMIT(fr,gpi,gr_info->full_gain[lwin]);
 #ifdef REAL_IS_FIXED
-							gainpow2_scale_idx = (int)(gr_info->full_gain[lwin] + (*scf << shift) - fr->gainpow2);
+							gainpow2_scale_idx = (int)(gr_info->full_gain[lwin] + gpi - fr->gainpow2);
 #endif
-							v = gr_info->full_gain[lwin][(*scf++) << shift];
+							v = gr_info->full_gain[lwin][gpi];
 							step = 3;
 						}
 					}
@@ -875,8 +936,11 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
 					{
 #ifdef REAL_IS_FIXED
 						gainpow2_scale_idx = (int)(gr_info->pow2gain + (*scf << shift) - fr->gainpow2);
+						GAINPOW2_LIMIT(fr,gainpow2_scale_idx,fr->gainpow2);
 #endif
-						v = gr_info->pow2gain[(*(scf++) + (*pretab++)) << shift];
+						int gpi = (*(scf++) + (*pretab++)) << shift;
+						GAINPOW2_LIMIT(fr,gpi,gr_info->pow2gain);
+						v = gr_info->pow2gain[gpi];
 					}
 				}
 				{
@@ -997,8 +1061,11 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
 						{
 #ifdef REAL_IS_FIXED
 							gainpow2_scale_idx = (int)(gr_info->pow2gain + (*scf << shift) - fr->gainpow2);
+							GAINPOW2_LIMIT(fr,gainpow2_scale_idx,fr->gainpow2);
 #endif
-							v = gr_info->pow2gain[((*scf++) + (*pretab++)) << shift];
+							int gbi = ((*scf++) + (*pretab++)) << shift;
+							GAINPOW2_LIMIT(fr,gbi,gr_info->pow2gain);
+							v = gr_info->pow2gain[gbi];
 						}
 					}
 					mc--;
@@ -1036,9 +1103,13 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
 		/* Not entirely sure what good values are, must be > 0. */
 		gr_info->maxband[0] =
 		gr_info->maxband[1] =
-		gr_info->maxband[2] =
-		gr_info->maxbandl   = 1; /* sfb=maxband[lwin]*3 + lwin - mixed_block_flag must be >= 0 */
-		gr_info->maxb       = 1;
+		gr_info->maxband[2] = (gr_info->block_type == 2 && gr_info->mixed_block_flag)
+		?	3  // sfb>=3 for mixed blocks
+		:	0; // others ... zero should be fine
+		gr_info->maxbandl = 0;
+		gr_info->maxb = gr_info->maxband[0]
+		?	fr->shortLimit[sfreq][gr_info->maxband[0]]
+		:	fr->longLimit[sfreq][gr_info->maxbandl];
 	}
 
 	// Relying on initial zeroing if xr has not been written to fully.
@@ -1060,7 +1131,7 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
 
 
 /* calculate real channel values for Joint-I-Stereo-mode */
-static void III_i_stereo(real xr_buf[2][SBLIMIT][SSLIMIT],int *scalefac, struct gr_info_s *gr_info,int sfreq,int ms_stereo,int lsf)
+static void III_i_stereo(mpg123_handle *fr, real xr_buf[2][SBLIMIT][SSLIMIT],int *scalefac, struct gr_info_s *gr_info,int sfreq,int ms_stereo,int lsf)
 {
 	real (*xr)[SBLIMIT*SSLIMIT] = (real (*)[SBLIMIT*SSLIMIT] ) xr_buf;
 	const struct bandInfoStruct *bi = &bandInfo[sfreq];
@@ -1113,19 +1184,29 @@ static void III_i_stereo(real xr_buf[2][SBLIMIT][SSLIMIT],int *scalefac, struct 
 	if(gr_info->block_type == 2)
 	{
 		int lwin,do_l = 0;
-		if( gr_info->mixed_block_flag ) do_l = 1;
+		int msfb = 0;
+		int nlb = 0;
+		if(gr_info->mixed_block_flag)
+		{
+			do_l = 1;
+			nlb = MIXED_LONG_BANDS(fr);
+			msfb = 3;
+		}
 
 		for(lwin=0;lwin<3;lwin++)
 		{ /* process each window */
 			/* get first band with zero values */
-			int is_p,sb,idx,sfb = gr_info->maxband[lwin];  /* sfb is minimal 3 for mixed mode */
+
+			int is_p,si,sb,idx,sfb = gr_info->maxband[lwin];  /* sfb is minimal 3 for mixed mode */
 			if(sfb > 3) do_l = 0;
 
 			for(;sfb<12;sfb++)
 			{
-				is_p = scalefac[sfb*3+lwin-gr_info->mixed_block_flag]; /* scale: 0-15 */ 
-				if(is_p != 7)
+				// is_p = scalefac[sfb*3+lwin-gr_info->mixed_block_flag]; /* scale: 0-15 */ 
+				si = SHORTMIX_IDX(nlb, msfb, sfb, lwin);
+				if(!gr_info->no_i_stereo[si])
 				{
+					is_p = scalefac[si];
 					real t1,t2;
 					sb  = bi->shortDiff[sfb];
 					idx = bi->shortIdx[sfb] + lwin;
@@ -1142,16 +1223,19 @@ static void III_i_stereo(real xr_buf[2][SBLIMIT][SSLIMIT],int *scalefac, struct 
 #if 1
 /* in the original: copy 10 to 11 , here: copy 11 to 12 
 maybe still wrong??? (copy 12 to 13?) */
-			is_p = scalefac[11*3+lwin-gr_info->mixed_block_flag]; /* scale: 0-15 */
+			si   = SHORTMIX_IDX(nlb, msfb, 11, lwin);
 			sb   = bi->shortDiff[12];
 			idx  = bi->shortIdx[12] + lwin;
 #else
-			is_p = scalefac[10*3+lwin-gr_info->mixed_block_flag]; /* scale: 0-15 */
+			si   = SHORTMIX_IDX(nlb, msfb, 10, lwin);
 			sb   = bi->shortDiff[11];
 			idx  = bi->shortIdx[11] + lwin;
 #endif
-			if(is_p != 7)
+			// intensity stereo on band 12 only if right channel has no data there
+			// TODO: find a file where the maxband check itself changes anything.
+			if(gr_info->maxband[lwin] <= 12 && !gr_info->no_i_stereo[si])
 			{
+				is_p = scalefac[si];
 				real t1,t2;
 				t1 = tab1[is_p]; t2 = tab2[is_p];
 				for( ; sb > 0; sb--,idx+=3 )
@@ -1171,12 +1255,12 @@ maybe still wrong??? (copy 12 to 13?) */
 			if(sfb > 21) return; /* similarity fix related to CVE-2006-1655 */
 
 			idx = bi->longIdx[sfb];
-			for( ; sfb<8; sfb++ )
+			for( ; sfb<nlb; sfb++ )
 			{
 				int sb = bi->longDiff[sfb];
-				int is_p = scalefac[sfb]; /* scale: 0-15 */
-				if(is_p != 7)
+				if(!gr_info->no_i_stereo[sfb])
 				{
+					int is_p = scalefac[sfb];
 					real t1,t2;
 					t1 = tab1[is_p]; t2 = tab2[is_p];
 					for( ; sb > 0; sb--,idx++)
@@ -1200,9 +1284,9 @@ maybe still wrong??? (copy 12 to 13?) */
 		for ( ; sfb<21; sfb++)
 		{
 			int sb = bi->longDiff[sfb];
-			is_p = scalefac[sfb]; /* scale: 0-15 */
-			if(is_p != 7)
+			if(!gr_info->no_i_stereo[sfb])
 			{
+				is_p = scalefac[sfb];
 				real t1,t2;
 				t1 = tab1[is_p]; t2 = tab2[is_p];
 				for( ; sb > 0; sb--,idx++)
@@ -1215,9 +1299,9 @@ maybe still wrong??? (copy 12 to 13?) */
 			else idx += sb;
 		}
 
-		is_p = scalefac[20];
-		if(is_p != 7)
+		if(!gr_info->no_i_stereo[20])
 		{  /* copy l-band 20 to l-band 21 */
+			is_p = scalefac[20];
 			int sb;
 			real t1 = tab1[is_p],t2 = tab2[is_p]; 
 
@@ -1785,13 +1869,13 @@ static void III_hybrid(real fsIn[SBLIMIT][SSLIMIT], real tsOut[SSLIMIT][SBLIMIT]
 }
 
 #ifndef NO_MOREINFO
-static void fill_pinfo_side(mpg123_handle *fr, struct III_sideinfo *si, int gr, int stereo1)
-{
-	int   i, sb;
-	float ifqstep; /* Why not double? */
-	int ch, ss;;
 
-	for(ch = 0; ch < stereo1; ++ch)
+// Separate setting of info before scalefactors are computed.
+// The frame analyzer needs partial data up to a decoding failure
+// to aid in debugging underlying encoder bugs.
+static void fill_pinfo_gr( mpg123_handle *fr, struct III_sideinfo *si, int gr, int stereo1) 
+{
+	for(int ch = 0; ch < stereo1; ++ch)
 	{
 		struct gr_info_s *gr_infos = &(si->ch[ch].gr[gr]);
 		fr->pinfo->big_values[gr][ch] = gr_infos->big_values;
@@ -1803,6 +1887,17 @@ static void fill_pinfo_side(mpg123_handle *fr, struct III_sideinfo *si, int gr, 
 		if(gr == 1)
 			fr->pinfo->scfsi[ch] = gr_infos->scfsi;
 	}
+}
+
+static void fill_pinfo_side( mpg123_handle *fr, struct III_sideinfo *si
+, int scalefacs[2][39], int gr, int stereo1) 
+{
+	int   i, sb;
+	float ifqstep; /* Why not double? */
+	int ch, ss;;
+
+	// Decoding updates things, so final call needed here.
+	fill_pinfo_gr(fr, si, gr, stereo1);
 
 	for(ch = 0; ch < stereo1; ++ch)
 	{
@@ -1810,33 +1905,43 @@ static void fill_pinfo_side(mpg123_handle *fr, struct III_sideinfo *si, int gr, 
 		ifqstep = (fr->pinfo->scalefac_scale[gr][ch] == 0) ? .5 : 1.0;
 		if(2 == gr_infos->block_type)
 		{
-			for(i = 0; i < 3; ++i)
+			int nlb = 0; // long bands before short bands in mixed block
+			int msfb = 0; // minimal sfb index
+			if(gr_infos->mixed_block_flag)
 			{
-				for(sb = 0; sb < 12; ++sb)
+				nlb = MIXED_LONG_BANDS(fr);
+				msfb = 3;
+			}
+			for(sb = 0; sb < 22; ++sb)
+				fr->pinfo->sfb[gr][ch][sb] = (sb < nlb) ? -ifqstep * scalefacs[ch][sb] : 0;
+			for(sb = 0; sb < 13; ++sb)
+			{
+				for(i = 0; i < 3; ++i)
 				{
-					int	  j = 3 * sb + i;
 					/*
 						 is_p = scalefac[sfb*3+lwin-gr_infos->mixed_block_flag]; 
 					*/
-					/* scalefac was copied into pinfo->sfb_s[] before */
-					fr->pinfo->sfb_s[gr][ch][j] = -ifqstep *
-						fr->pinfo->sfb_s[gr][ch][j - gr_infos->mixed_block_flag];
-					fr->pinfo->sfb_s[gr][ch][j] -= 2 *
-						(fr->pinfo->sub_gain[gr][ch][i]);
+					fr->pinfo->sfb_s[gr][ch][3 * sb + i] = (sb < msfb)
+					?	0 // long bands in mixed mode
+					:	(
+							- 2 *fr->pinfo->sub_gain[gr][ch][i] +
+							(	(sb < 12)
+							?	(-ifqstep *	scalefacs[ch][SHORTMIX_IDX(nlb, msfb, sb, i)])
+							:	0 // band 12 without scale factor
+							)
+						);
 				}
-				fr->pinfo->sfb_s[gr][ch][3 * sb + i] =
-					-2 * (fr->pinfo->sub_gain[gr][ch][i]);
 			}
 		} else
 		{
 			for(sb = 0; sb < 21; ++sb)
 			{
-				/* scalefac was copied into pinfo->sfb[] before */
-				fr->pinfo->sfb[gr][ch][sb] = fr->pinfo->sfb_s[gr][ch][sb];
+				fr->pinfo->sfb[gr][ch][sb] = scalefacs[ch][sb];
 				if (gr_infos->preflag)
 					fr->pinfo->sfb[gr][ch][sb] += pretab_choice[1][sb];
 				fr->pinfo->sfb[gr][ch][sb] *= -ifqstep;
 			}
+			// TODO: Shouldn't this depend on CUT_SFB21?
 			fr->pinfo->sfb[gr][ch][21] = 0;
 		}
 	}
@@ -1855,7 +1960,8 @@ static void fill_pinfo_side(mpg123_handle *fr, struct III_sideinfo *si, int gr, 
 /* And at the end... the main layer3 handler */
 int INT123_do_layer3(mpg123_handle *fr)
 {
-	int gr, ch, ss,clip=0;
+	int ss,clip=0;
+	// TOOD: Isn't this wasteful? Scalefacs are < 32 in value for layer III.
 	int scalefacs[2][39]; /* max 39 for short[13][3] mode, mixed: 38, long: 22 */
 	struct III_sideinfo sideinfo;
 	int stereo = fr->stereo;
@@ -1863,6 +1969,12 @@ int INT123_do_layer3(mpg123_handle *fr)
 	int ms_stereo,i_stereo;
 	int sfreq = fr->hdr.sampling_frequency;
 	int stereo1,granules;
+
+#ifndef NO_MOREINFO
+	// Ensure moreinfo is clean slate, avoiding stale data when decoding fails.
+	if(fr->pinfo)
+		memset(fr->pinfo, 0, sizeof(*fr->pinfo));
+#endif
 
 	if(stereo == 1)
 	{ /* stream is mono */
@@ -1897,9 +2009,12 @@ int INT123_do_layer3(mpg123_handle *fr)
 	{
 		fr->pinfo->maindata = sideinfo.main_data_begin;
 		fr->pinfo->padding  = fr->hdr.padding;
+		// Pre-fill granule data that is interesting in case of decoder failure later.
+		for(int gr = 0; gr < granules; ++gr)
+			fill_pinfo_gr(fr, &sideinfo, gr, stereo1);
 	}
 #endif
-	for(gr=0;gr<granules;gr++)
+	for(int gr=0; gr<granules; gr++)
 	{
 		/*  hybridIn[2][SBLIMIT][SSLIMIT] */
 		real (*hybridIn)[SBLIMIT][SSLIMIT] = fr->layer3.hybrid_in;
@@ -1920,7 +2035,7 @@ int INT123_do_layer3(mpg123_handle *fr)
 			if(fr->hdr.lsf)
 			part2bits = III_get_scale_factors_2(fr, scalefacs[0],gr_info,0);
 			else
-			part2bits = III_get_scale_factors_1(fr, scalefacs[0],gr_info,0,gr);
+			part2bits = III_get_scale_factors_1(fr, scalefacs[0],gr_info,0);
 
 			if(part2bits < 0)
 			{
@@ -1931,12 +2046,7 @@ int INT123_do_layer3(mpg123_handle *fr)
 
 #ifndef NO_MOREINFO
 			if(fr->pinfo)
-			{
-				int i;
 				fr->pinfo->sfbits[gr][0] = part2bits;
-				for(i=0; i<39; ++i)
-					fr->pinfo->sfb_s[gr][0][i] = scalefacs[0][i];
-			}
 #endif
 
 			if(III_dequantize_sample(fr, hybridIn[0], scalefacs[0],gr_info,sfreq,part2bits))
@@ -1957,10 +2067,12 @@ int INT123_do_layer3(mpg123_handle *fr)
 		{
 			struct gr_info_s *gr_info = &(sideinfo.ch[1].gr[gr]);
 			long part2bits;
+			if(i_stereo)
+				memset(gr_info->no_i_stereo, 0, 39);
 			if(fr->hdr.lsf) 
 			part2bits = III_get_scale_factors_2(fr, scalefacs[1],gr_info,i_stereo);
 			else
-			part2bits = III_get_scale_factors_1(fr, scalefacs[1],gr_info,1,gr);
+			part2bits = III_get_scale_factors_1(fr, scalefacs[1],gr_info,i_stereo);
 
 			if(part2bits < 0)
 			{
@@ -1971,12 +2083,7 @@ int INT123_do_layer3(mpg123_handle *fr)
 
 #ifndef NO_MOREINFO
 			if(fr->pinfo)
-			{
-				int i;
 				fr->pinfo->sfbits[gr][1] = part2bits;
-				for(i=0; i<39; ++i)
-					fr->pinfo->sfb_s[gr][1][i] = scalefacs[1][i];
-			}
 #endif
 
 			if(III_dequantize_sample(fr, hybridIn[1],scalefacs[1],gr_info,sfreq,part2bits))
@@ -2007,7 +2114,7 @@ int INT123_do_layer3(mpg123_handle *fr)
 				}
 			}
 
-			if(i_stereo) III_i_stereo(hybridIn,scalefacs[1],gr_info,sfreq,ms_stereo,fr->hdr.lsf);
+			if(i_stereo) III_i_stereo(fr,hybridIn,scalefacs[1],gr_info,sfreq,ms_stereo,fr->hdr.lsf);
 
 			if(ms_stereo || i_stereo || (single == SINGLE_MIX) )
 			{
@@ -2040,10 +2147,10 @@ int INT123_do_layer3(mpg123_handle *fr)
 
 #ifndef NO_MOREINFO
 		if(fr->pinfo)
-			fill_pinfo_side(fr, &sideinfo, gr, stereo1);
+			fill_pinfo_side(fr, &sideinfo, scalefacs, gr, stereo1);
 #endif
 
-		for(ch=0;ch<stereo1;ch++)
+		for(int ch=0; ch<stereo1; ch++)
 		{
 			struct gr_info_s *gr_info = &(sideinfo.ch[ch].gr[gr]);
 			III_antialias(hybridIn[ch],gr_info);
