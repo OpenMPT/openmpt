@@ -1,7 +1,7 @@
 /*
 	frame: Central data structures and opmitization hooks.
 
-	copyright 2007-2023 by the mpg123 project - free software under the terms of the LGPL 2.1
+	copyright 2007-2026 by the mpg123 project - free software under the terms of the LGPL 2.1
 	see COPYING and AUTHORS files in distribution or http://mpg123.org
 	initially written by Thomas Orgis
 */
@@ -123,9 +123,17 @@ struct frame_header
 	int ssize;
 };
 
+// TODO: subsume fresh, new_format ...
+enum decoder_flags
+{
+	MIXED_BLOCK_FOUND = 0x1 // Found a mixed block in the current stream.
+,	MIXED_LSF_FOUND   = 0x2 // Found a mixed MPEG 2.x block, even.
+};
+
 /* There is a lot to condense here... many ints can be merged as flags; though the main space is still consumed by buffers. */
 struct mpg123_handle_struct
 {
+	unsigned int decflags; // decoder  flags, to subsume some of the below.
 	int fresh; /* to be moved into flags */
 	int new_format;
 	real hybrid_block[2][2][SBLIMIT*SSLIMIT];
@@ -171,7 +179,7 @@ struct mpg123_handle_struct
 #ifdef REAL_IS_FIXED
 	const real *gainpow2; // Actually static storage elsewhere.
 #else
-	real gainpow2[256+118+4]; /* not really dynamic, just different for mmx */
+	real gainpow2[256+118+4+1]; /* not really dynamic, just different for mmx */
 #endif
 	/* layer2 */
 	real muls[27][64];	/* also used by layer 1 */
