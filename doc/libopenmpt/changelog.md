@@ -10,7 +10,7 @@ is just a high-level summary.
  *  [**New**] `Makefile` now supports OpenIndiana.
 
  *  zlib: Update to v1.4 (2026-11-05).
- *  mpg123: Update to v1.34.0 (2026-12-04).
+ *  mpg123: Update to v1.34.1 (2026-12-04).
  *  minimp3: Update to commit b172fd6020124e6dc5fa86d87a80e38da84b7143
     (2026-11-22).
  *  stb_vorbis: Update to v1.25 (2026-11-19).
