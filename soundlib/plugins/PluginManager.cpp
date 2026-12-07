@@ -713,6 +713,7 @@ bool CVstPluginManager::CreateMixPlugin(SNDMIXPLUGIN &mixPlugin, CSoundFile &snd
 	// If filename matched during load but plugin ID didn't (or vice versa), make sure it's updated.
 	mixPlugin.Info.dwPluginId1 = pFound->pluginId1;
 	mixPlugin.Info.dwPluginId2 = pFound->pluginId2;
+	mixPlugin.Info.shellPluginID = pFound->shellPluginID;
 	mixPlugin.Info.szLibraryName = pFound->libraryName.ToUTF8();
 
 	return plugin != nullptr;
