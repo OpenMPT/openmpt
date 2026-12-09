@@ -316,6 +316,7 @@
 /include/lame/.clang-format
 /include/lame/ABOUT-NLS
 /include/lame/ACM
+/include/lame/AGENTS.md
 /include/lame/API
 /include/lame/ChangeLog
 /include/lame/DEFINES
