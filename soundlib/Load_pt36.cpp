@@ -152,6 +152,7 @@ bool CSoundFile::ReadPT36(FileReader &file, ModLoadingFlags loadFlags)
 			// In those broken files, the PTDT chunk is the last chunk in the file anway,
 			// so we just pass the entire chunk plus the maximum possible extra size to the MOD loader.
 			// Example: megadream5 by Thunder
+			if(!ok)
 			{
 				FileReader moduleChunk = file.GetChunkAt(startPos, iffHead.chunksize + 65536 * 31);
 				ok = ReadMOD(moduleChunk, loadFlags);
