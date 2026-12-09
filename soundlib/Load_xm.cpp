@@ -285,7 +285,7 @@ static void ReadXMPatterns(FileReader &file, const XMFileHeader &fileHeader, CSo
 
 		for(auto &m : sndFile.Patterns[pat])
 		{
-			if(!file.CanRead(1))
+			if(!patternChunk.CanRead(1))
 				break;
 
 			uint8 info = patternChunk.ReadUint8();

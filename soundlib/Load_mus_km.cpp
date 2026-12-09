@@ -208,7 +208,7 @@ bool CSoundFile::ReadMUS_KM(FileReader &file, ModLoadingFlags loadFlags)
 	bool firstSong = true;
 	for(auto &chunk : songChunks)
 	{
-		if(!firstSong && !Order.AddSequence())
+		if(!firstSong && Order.AddSequence() == SEQUENCEINDEX_INVALID)
 			break;
 		firstSong = false;
 		Order().clear();
