@@ -607,6 +607,7 @@ void CSoundFile::UpgradeModule()
 			{ kITVolColNoSlidePropagation,    MPT_V("1.32.02.03") },
 			{ kITStoppedFilterEnvAtStart,     MPT_V("1.32.03.04") },
 			{ kITCompatGxxCarryPortaWithIns,  MPT_V("1.32.10.02") },
+			{ kITUpdateSampleGlobalVol,       MPT_V("1.32.12.03") },
 		};
 
 		for(const auto &b : behaviours)
