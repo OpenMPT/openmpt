@@ -33,6 +33,24 @@ Got questions, comments or bug reports? Visit https://openmpt.org/ where you can
 find our issue tracker and forums.
 
 
+v1.32.13.00 (* November 2026, revision 26040)
+---------------------------------------------
+Sample tab
+- [Fix] <js> Fixed icon and button size mismatch in waveform view toolbar on high-DPI displays.
+
+Instrument tab
+- [Fix] <js> Fixed icon and button size mismatch in envelope view toolbar on high-DPI displays.
+
+Other formats
+- [Imp] <js> STK: Improve detection heuristics for command 0 arpeggio. Fixes "This is Funk" by Future Freak, and various other files (http://bugs.openmpt.org/view.php?id=1996).
+
+Bundled plugins
+- [Fix] <js> MIDI I/O Plugin: When "Internal OpenMPT Output" was used, it was no longer visibly selected when re-opening the plugin editor.
+
+Third-Party Libraries
+- [Imp] Update zlib (v1.4)
+
+
 v1.32.12.00 (31 October 2026, revision 25836)
 ---------------------------------------------
 Pattern tab:
