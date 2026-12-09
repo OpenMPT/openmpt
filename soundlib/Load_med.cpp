@@ -1438,7 +1438,7 @@ bool CSoundFile::ReadMED(FileReader &file, ModLoadingFlags loadFlags)
 
 			for(uint16 section : sections)
 			{
-				if(section > header.numPlaySeqs)
+				if(section >= header.numPlaySeqs)
 					continue;
 
 				file.Seek(header.playSeqTableOffset + section * 4);

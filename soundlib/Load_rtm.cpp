@@ -286,7 +286,7 @@ CSoundFile::ProbeResult CSoundFile::ProbeFileHeaderRTM(MemoryFileReader file, co
 	RTMMHeader songHeader;
 	if(file.ReadStructPartial(songHeader, RTMMHeader::HeaderProbingSize()) < RTMMHeader::HeaderProbingSize())
 		return ProbeWantMoreData;
-	if(!fileHeader.IsValid())
+	if(!songHeader.IsValid())
 		return ProbeFailure;
 	return ProbeAdditionalSize(file, pfilesize, fileHeader.objectSize - RTMMHeader::HeaderProbingSize() + songHeader.GetHeaderMinimumAdditionalSize());
 }

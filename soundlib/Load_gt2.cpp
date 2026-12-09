@@ -1526,7 +1526,7 @@ bool CSoundFile::ReadGT2(FileReader &file, ModLoadingFlags loadFlags)
 				GT2PatternCell data;
 				patChunk.ReadStruct(data);
 
-				if(data.note > 0 && data.note <= NOTE_MAX - NOTE_MIN + 1)
+				if(data.note > 0 && data.note <= NOTE_MAX - NOTE_MIN)
 					lastNoteInstr[chn].first = m.note = data.note + NOTE_MIN;
 				if(data.instr)
 					lastNoteInstr[chn].second = m.instr = data.instr;
