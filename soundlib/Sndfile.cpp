@@ -473,7 +473,7 @@ bool CSoundFile::Create(FileReader file, ModLoadingFlags loadFlags)
 	}
 
 	// Checking samples, load external samples
-	for(SAMPLEINDEX nSmp = 1; nSmp <= m_nSamples; nSmp++)
+	for(SAMPLEINDEX nSmp = 0; nSmp <= m_nSamples; nSmp++)
 	{
 		// Sanitize sample names
 		mpt::String::SetNullTerminator(m_szNames[nSmp]);
@@ -482,7 +482,7 @@ bool CSoundFile::Create(FileReader file, ModLoadingFlags loadFlags)
 		sample.SanitizeLoops();
 
 #ifdef MPT_EXTERNAL_SAMPLES
-		if(SampleHasPath(nSmp))
+		if(nSmp > 0 && SampleHasPath(nSmp))
 		{
 			mpt::PathString filename = GetSamplePath(nSmp);
 			if(!file.GetFileName().empty())
