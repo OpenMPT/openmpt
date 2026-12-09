@@ -272,6 +272,7 @@
 /include/flac/src/share/win_utf8_io/win_utf8_io_static.vcxproj.filters
 /include/lame/ABOUT-NLS
 /include/lame/ACM
+/include/lame/AGENTS.md
 /include/lame/API
 /include/lame/ChangeLog
 /include/lame/DEFINES
