@@ -230,7 +230,7 @@ bool CSoundFile::ReadUNIC(FileReader &file, ModLoadingFlags loadFlags)
 	SetupMODPanning(true);
 	Order().SetDefaultSpeed(6);
 	Order().SetDefaultTempoInt(125);
-	ReadOrderFromArray(Order(), fileHeader.fileHeader.orderList, headerValidationResult.numPatterns);
+	ReadOrderFromArray(Order(), fileHeader.fileHeader.orderList, fileHeader.fileHeader.numOrders);
 	m_nMinPeriod = 113 * 4;
 	m_nMaxPeriod = 856 * 4;
 	m_nSamplePreAmp = 64;
