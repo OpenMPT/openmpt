@@ -798,8 +798,7 @@ bool CSoundFile::ReadMDL(FileReader &file, ModLoadingFlags loadFlags)
 
 	if((loadFlags & loadPatternData) && (chunk = chunks.GetChunk(MDLChunk::idPatNames)).IsValid())
 	{
-		PATTERNINDEX i = 0;
-		while(i < Patterns.Size() && chunk.CanRead(16))
+		for(PATTERNINDEX i = 0; i < Patterns.Size() && chunk.CanRead(16); i++)
 		{
 			char name[17];
 			chunk.ReadString<mpt::String::spacePadded>(name, 16);
