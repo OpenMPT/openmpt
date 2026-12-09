@@ -51,7 +51,7 @@ struct SSFileHeader
 	{
 		return (!std::memcmp(magic, "SONGOK", 6) || !std::memcmp(magic, "IAN9OK", 6) || !std::memcmp(magic, "IAN92a", 6))
 			&& patBufSize >= 14 * 64
-			&& ((patBufSize % 14 * 64) == 0 || patBufSize == 0x8000)
+			&& ((patBufSize % (14 * 64)) == 0 || patBufSize == 0x8000)
 			&& speed <= 15
 			&& (numOrders & 0xFF) <= 128;
 	}
