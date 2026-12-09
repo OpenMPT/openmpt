@@ -616,7 +616,7 @@ bool CSoundFile::CreateInternal(FileReader file, ModLoadingFlags loadFlags)
 		sample.SanitizeLoops();
 
 #ifdef MPT_EXTERNAL_SAMPLES
-		if(SampleHasPath(nSmp) && (loadFlags & loadSampleData))
+		if(nSmp > 0 && SampleHasPath(nSmp) && (loadFlags & loadSampleData))
 		{
 			mpt::PathString filename = GetSamplePath(nSmp);
 			if(file.GetOptionalFileName())
