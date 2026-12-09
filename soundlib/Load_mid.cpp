@@ -717,7 +717,7 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 	{
 		tick_t modTicks = Util::muldivr_unsigned(tick, quantize * ticksPerRow, ppqn * 4u) - offset;
 
-		ORDERINDEX ord = static_cast<ORDERINDEX>((modTicks / ticksPerRow) / patternLen);
+		ORDERINDEX ord = mpt::saturate_cast<ORDERINDEX>((modTicks / ticksPerRow) / patternLen);
 		ROWINDEX row = (modTicks / ticksPerRow) % patternLen;
 		uint8 delay = static_cast<uint8>(modTicks % ticksPerRow);
 
@@ -744,7 +744,7 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 
 		if(ord >= Order().GetLength())
 		{
-			if(ord > MPT_MIDI_IMPORT_MAX_ORDERS)
+			if(ord >= MPT_MIDI_IMPORT_MAX_ORDERS)
 				break;
 			ORDERINDEX curSize = Order().GetLength();
 			// If we need to extend the order list by more than one pattern, this means that we
