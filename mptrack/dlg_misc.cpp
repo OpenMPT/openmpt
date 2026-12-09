@@ -758,6 +758,7 @@ void CLegacyPlaybackSettingsDlg::OnFilterStringChanged()
 		case kITVolColNoSlidePropagation: desc = _T("Do not propagate volume column volume slide memory to regular effect column"); break;
 		case kITStoppedFilterEnvAtStart: desc = _T("Stopped filter envelope is still applied even if its first tick has not been processed yet"); break;
 		case kITCompatGxxCarryPortaWithIns: desc = _T("Envelope Carry quirk in Compatible Gxx mode with portamento and instrument number"); break;
+		case kITUpdateSampleGlobalVol: desc = _T("Sample global volume update is also applied on instrument-less notes"); break;
 
 		default: MPT_ASSERT_NOTREACHED();
 		}

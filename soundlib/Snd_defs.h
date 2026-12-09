@@ -621,6 +621,7 @@ enum PlayBehaviour
 	kITVolColNoSlidePropagation,    // Don't propagate volume command c/d parameter to regular command D memory
 	kITStoppedFilterEnvAtStart,     // Stopped filter envelope is still applied even when its first tick has not been processed yet
 	kITCompatGxxCarryPortaWithIns,  // Envelope Carry quirk in Compatible Gxx mode with portamento and instrument number
+	kITUpdateSampleGlobalVol,       // Sample global volume update is applied also on instrument-less notes
 
 	// Add new play behaviours here.
 

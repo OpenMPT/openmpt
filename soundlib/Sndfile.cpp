@@ -1218,6 +1218,7 @@ PlayBehaviourSet CSoundFile::GetSupportedPlaybackBehaviour(MODTYPE type)
 		playBehaviour.set(kITVolColNoSlidePropagation);
 		playBehaviour.set(kITStoppedFilterEnvAtStart);
 		playBehaviour.set(kITCompatGxxCarryPortaWithIns);
+		playBehaviour.set(kITUpdateSampleGlobalVol);
 		break;
 
 	case MOD_TYPE_XM:
