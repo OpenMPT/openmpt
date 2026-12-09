@@ -320,10 +320,10 @@ bool CSoundFile::ReadSS(FileReader &file, ModLoadingFlags loadFlags)
 					m.SetEffectCommand(CMD_VOLUME8, param);
 					break;
 				case 0x05:
-					m.SetEffectCommand(CMD_MODCMDEX, static_cast<ModCommand::PARAM>(0xA0 | std::min(static_cast<uint8>(param + 3u / 4u), uint8(15))));
+					m.SetEffectCommand(CMD_MODCMDEX, static_cast<ModCommand::PARAM>(0xA0 | std::min(static_cast<uint8>((param + 3u) / 4u), uint8(15))));
 					break;
 				case 0x06:
-					m.SetEffectCommand(CMD_MODCMDEX, static_cast<ModCommand::PARAM>(0xB0 | std::min(static_cast<uint8>(param + 3u / 4u), uint8(15))));
+					m.SetEffectCommand(CMD_MODCMDEX, static_cast<ModCommand::PARAM>(0xB0 | std::min(static_cast<uint8>((param + 3u) / 4u), uint8(15))));
 					break;
 				case 0x0F:
 					m.SetEffectCommand(CMD_SPEED, std::min(param, uint8(15)));
