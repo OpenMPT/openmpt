@@ -188,6 +188,9 @@
 	#define MPT_ARCH_X86_FXSR
 	#define MPT_ARCH_X86_SSE
 	#define MPT_ARCH_X86_SSE2
+	#if MPT_MSVC_AT_LEAST(2022, 12)
+		#define MPT_ARCH_X86_CX16
+	#endif
 #elif defined(_M_IX86) && defined(_M_IX86_FP)
 	#if (_M_IX86_FP >= 2)
 		#define MPT_ARCH_X86_I386
