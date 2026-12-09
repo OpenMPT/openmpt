@@ -2,7 +2,7 @@
 ;LIBRARY  libmp3lame.DLL
 ; run through:
 ; ```
-;     sed -i 's/
+;     sed -i 's/@.*//g' include/lame.def
 ; ```
 LIBRARY
 EXPORTS

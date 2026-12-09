@@ -37,7 +37,9 @@
  * scalefactor band can contain before a listener hears it. The rest of the
  * encoder uses these thresholds. The quantization loops shape the noise to
  * them. The perceptual entropy controls the bit reservoir. The stereo mode
- * decision reads the thresholds of each channel.
+ * decision reads the thresholds of each channel. The page
+ * <a href="arch-psymodel.html">psychoacoustic model</a> shows these steps as a
+ * diagram.
  *
  * \par One entry point, every mode
  *

@@ -1,4 +1,4 @@
-lame library version 4.1beta1 (2026-11-06).
+lame library version 4.1 (2026-12-09).
 The following changes have been made:
  *  Obviously, unnecessary folders and files have been removed.
  *  Export ordinals in `include/lame.def` have been removed.
