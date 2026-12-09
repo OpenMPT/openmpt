@@ -833,6 +833,7 @@ bool CSoundFile::ReadAMS2(FileReader &file, ModLoadingFlags loadFlags)
 			|| (fileHeader.versionLow > 0 && !file.ReadArray(sampleAssignment))  // v2.01+: 120 Notes
 			|| (fileHeader.versionLow == 0 && !file.ReadRaw(mpt::as_span(sampleAssignment).subspan(12, 96)).size()))  // v2.0: 96 Notes
 		{
+			firstSample.push_back(0);
 			continue;
 		}
 
@@ -1005,7 +1006,8 @@ bool CSoundFile::ReadAMS2(FileReader &file, ModLoadingFlags loadFlags)
 	{
 		INSTRUMENTINDEX sourceInstr = (sampleSettings[smp] & instrIndexMask);
 		if(sourceInstr == 0
-			|| --sourceInstr >= firstSample.size())
+			|| --sourceInstr >= firstSample.size()
+			|| firstSample[sourceInstr] == 0)
 		{
 			continue;
 		}
