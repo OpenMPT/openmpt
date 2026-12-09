@@ -595,13 +595,13 @@ bool CSoundFile::ReadIMF(FileReader &file, ModLoadingFlags loadFlags)
 			IMFSample sampleHeader;
 			file.ReadStruct(sampleHeader);
 
-			const SAMPLEINDEX smpID = firstSample + smp;
-			if(smpID >= MAX_SAMPLES)
+			if(firstSample >= MAX_SAMPLES || smp >= MAX_SAMPLES - firstSample)
 			{
 				file.Skip(sampleHeader.length);
 				continue;
 			}
 
+			const SAMPLEINDEX smpID = firstSample + smp;
 			m_nSamples = smpID;
 			ModSample &sample = Samples[smpID];
 
