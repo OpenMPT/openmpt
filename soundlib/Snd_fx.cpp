@@ -1608,7 +1608,7 @@ void CSoundFile::InstrumentChange(PlayState &playState, CHANNELINDEX channel, ui
 	// Instrument adjust
 	chn.swapSampleIndex = chn.nNewIns = 0;
 
-	// IT Compatiblity: NNA is reset on every note change, not every instrument change (fixes s7xinsnum.it).
+	// IT compatibility: NNA is reset on every note change, not every instrument change (fixes s7xinsnum.it).
 	if (pIns && ((!m_playBehaviour[kITNNAReset] && pSmp) || pIns->nMixPlug || instrumentChanged))
 		chn.nNNA = pIns->nNNA;
 
