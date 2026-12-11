@@ -1,4 +1,4 @@
 minimp3 library from https://github.com/lieff/minimp3 commit
-b172fd6020124e6dc5fa86d87a80e38da84b7143 (2026-11-22)
+601b520ca4cb72937a11bfb8e257d27d0205d895 (2026-12-11)
 The following changes have been made:
  *  minimp3.c has been added
