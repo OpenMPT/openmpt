@@ -11,8 +11,8 @@ is just a high-level summary.
 
  *  zlib: Update to v1.4 (2026-11-05).
  *  mpg123: Update to v1.34.1 (2026-12-04).
- *  minimp3: Update to commit b172fd6020124e6dc5fa86d87a80e38da84b7143
-    (2026-11-22).
+ *  minimp3: Update to commit 601b520ca4cb72937a11bfb8e257d27d0205d895
+    (2026-12-11).
  *  stb_vorbis: Update to v1.25 (2026-11-19).
 
 ### libopenmpt 0.8.10 (2026-10-31)
