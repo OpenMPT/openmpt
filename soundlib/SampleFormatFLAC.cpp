@@ -151,6 +151,9 @@ struct FLACDecoder
 		// Source bit depth
 		const unsigned int bps = frame->header.bits_per_sample;
 
+		if(frame->header.channels != modChannels)
+			return FLAC__STREAM_DECODER_WRITE_STATUS_CONTINUE;
+
 		MPT_ASSERT(modChannels <= FLAC__stream_decoder_get_channels(decoder));
 		MPT_ASSERT(bps == FLAC__stream_decoder_get_bits_per_sample(decoder));
 		MPT_UNREFERENCED_PARAMETER(decoder); // decoder is unused if ASSERTs are compiled out
@@ -261,10 +264,10 @@ struct FLACDecoder
 			LimitMax(sample.nLength, MAX_SAMPLE_LENGTH);
 			sample.nC5Speed = metadata->data.stream_info.sample_rate;
 			client.m_ready = (sample.AllocateSample() != 0);
-		} else if(metadata->type == FLAC__METADATA_TYPE_APPLICATION && !memcmp(metadata->data.application.id, "riff", 4) && client.m_ready)
+		} else if(metadata->type == FLAC__METADATA_TYPE_APPLICATION && !memcmp(metadata->data.application.id, "riff", 4) && client.m_ready && metadata->length > 4)
 		{
 			// Try reading RIFF loop points and other sample information
-			FileReader data(mpt::as_span(metadata->data.application.data, metadata->length));
+			FileReader data(mpt::as_span(metadata->data.application.data, metadata->length - 4));
 			FileReader::ChunkList<RIFFChunk> chunks = data.ReadChunks<RIFFChunk>(2);
 
 			// We're not really going to read a WAV file here because there will be only one RIFF chunk per metadata event, but we can still re-use the code for parsing RIFF metadata...
@@ -729,14 +732,16 @@ bool CSoundFile::SaveFLACSample(SAMPLEINDEX nSample, std::ostream &f) const
 			WAVCuePoint cues[mpt::array_size<decltype(sample.cues)>::size];
 		} chunk{};
 
-		chunk.header.id = RIFFChunk::idcue_;
-		chunk.header.length = 4 + sizeof(chunk.cues);
-		chunk.numPoints = mpt::saturate_cast<uint32>(std::size(sample.cues));
-
+		uint32 writtenCues = 0;
 		for(uint32 i = 0; i < std::size(sample.cues); i++)
 		{
-			chunk.cues[i] = ConvertToWAVCuePoint(i, sample.cues[i]);
+			if(sample.cues[i] < sample.nLength)
+				chunk.cues[writtenCues++] = ConvertToWAVCuePoint(i, sample.cues[i]);
 		}
+
+		chunk.header.id = RIFFChunk::idcue_;
+		chunk.header.length = mpt::saturate_cast<uint32>(4 + sizeof(WAVCuePoint) * writtenCues);
+		chunk.numPoints = writtenCues;
 
 		const uint32 length = sizeof(RIFFChunk) + chunk.header.length;
 
