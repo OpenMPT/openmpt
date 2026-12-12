@@ -1578,7 +1578,7 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 						for(newSerial = 1; newSerial < 0xffffffffu; ++newSerial)
 						{
 							auto dss = std::find(dataStreamSerials.begin(), dataStreamSerials.end(), newSerial);
-							if(dss == dataStreamSerials.end() && extraIndex != 0))
+							if(dss == dataStreamSerials.end() && extraIndex != 0)
 							{
 								extraIndex -= 1;
 							}
