@@ -552,41 +552,34 @@ bool CSoundFile::ReadIMF(FileReader &file, ModLoadingFlags loadFlags)
 		}
 	}
 
-	SAMPLEINDEX firstSample = 1; // first sample index of the current instrument
-
-	// read instruments
+	// Read instruments
+	SAMPLEINDEX smp = 1;
 	for(INSTRUMENTINDEX ins = 0; ins < GetNumInstruments(); ins++)
 	{
 		ModInstrument *instr = AllocateInstrument(ins + 1);
 		IMFInstrument instrumentHeader;
 		if(!file.ReadStruct(instrumentHeader) || instr == nullptr)
-		{
-			continue;
-		}
+			break;
 
-		// Orpheus does not check this!
-		//if(memcmp(instrumentHeader.ii10, "II10", 4) != 0)
-		//	return false;
-		instrumentHeader.ConvertToMPT(*instr, firstSample);
+		instrumentHeader.ConvertToMPT(*instr, smp);
 
 		// Read this instrument's samples
-		for(SAMPLEINDEX smp = 0; smp < instrumentHeader.smpNum; smp++)
+		for(uint16 i = 0; i < instrumentHeader.smpNum; i++)
 		{
 			IMFSample sampleHeader;
-			file.ReadStruct(sampleHeader);
+			if(!file.ReadStruct(sampleHeader))
+				break;
 
-			if(firstSample >= MAX_SAMPLES || smp >= MAX_SAMPLES - firstSample)
+			if(smp >= MAX_SAMPLES)
 			{
 				file.Skip(sampleHeader.length);
 				continue;
 			}
 
-			const SAMPLEINDEX smpID = firstSample + smp;
-			m_nSamples = smpID;
-			ModSample &sample = Samples[smpID];
-
+			m_nSamples = smp;
+			ModSample &sample = Samples[smp];
 			sampleHeader.ConvertToMPT(sample);
-			m_szNames[smpID] = sample.filename;
+			m_szNames[smp] = sample.filename;
 
 			if(sampleHeader.length)
 			{
@@ -601,8 +594,8 @@ bool CSoundFile::ReadIMF(FileReader &file, ModLoadingFlags loadFlags)
 						.ReadSample(sample, sampleChunk);
 				}
 			}
+			smp++;
 		}
-		firstSample += instrumentHeader.smpNum;
 	}
 
 	return true;
