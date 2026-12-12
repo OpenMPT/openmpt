@@ -1198,7 +1198,10 @@ bool CDLSBank::ConvertSF2ToDLS(SF2LoaderInfo &sf2info)
 
 			sf2info.presetGens.Seek(bag[0].wGenNdx * sizeof(SFGenList));
 			uint16 keyRange = 0xFFFF;
-			if(!sf2info.presetGens.ReadVector(generators, bag[1].wGenNdx - bag[0].wGenNdx))
+			if(bag[1].wGenNdx < bag[0].wGenNdx)
+				break;
+			const uint32 numGenerators = bag[1].wGenNdx - bag[0].wGenNdx;
+			if(!sf2info.presetGens.CanRead(numGenerators * sizeof(SFGenList)) || !sf2info.presetGens.ReadVector(generators, numGenerators))
 				continue;
 			for(const auto &gen : generators)
 			{
