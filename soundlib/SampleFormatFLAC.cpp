@@ -264,10 +264,10 @@ struct FLACDecoder
 			LimitMax(sample.nLength, MAX_SAMPLE_LENGTH);
 			sample.nC5Speed = metadata->data.stream_info.sample_rate;
 			client.m_ready = (sample.AllocateSample() != 0);
-		} else if(metadata->type == FLAC__METADATA_TYPE_APPLICATION && !memcmp(metadata->data.application.id, "riff", 4) && client.m_ready)
+		} else if(metadata->type == FLAC__METADATA_TYPE_APPLICATION && !memcmp(metadata->data.application.id, "riff", 4) && client.m_ready && metadata->length > 4)
 		{
 			// Try reading RIFF loop points and other sample information
-			FileReader data(mpt::as_span(metadata->data.application.data, metadata->length));
+			FileReader data(mpt::as_span(metadata->data.application.data, metadata->length - 4));
 			FileReader::ChunkList<RIFFChunk> chunks = data.ReadChunks<RIFFChunk>(2);
 
 			// We're not really going to read a WAV file here because there will be only one RIFF chunk per metadata event, but we can still re-use the code for parsing RIFF metadata...
