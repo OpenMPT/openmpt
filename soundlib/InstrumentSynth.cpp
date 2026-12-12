@@ -207,7 +207,7 @@ void InstrumentSynth::States::NextTick(PlayState &playState, CHANNELINDEX channe
 	{
 		auto &script = scripts[i];
 		auto &state = states[i];
-		if(chn.triggerNote)
+		if(chn.triggerNote || oldInstr != chn.pModInstrument)
 			mpt::reconstruct(state);
 
 		if(i == 1 && chn.rowCommand.command == CMD_MED_SYNTH_JUMP && chn.isFirstTick)
@@ -223,6 +223,7 @@ void InstrumentSynth::States::NextTick(PlayState &playState, CHANNELINDEX channe
 
 		state.NextTick(script, playState, channel, sndFile, *this);
 	}
+	oldInstr = chn.pModInstrument;
 }
 
 
@@ -339,7 +340,7 @@ void InstrumentSynth::States::State::NextTick(const Events &events, PlayState &p
 	}
 
 	// MED stuff
-	if(m_medArpOffset < events.size() && events[m_medArpOffset].u16)
+	if(m_medArpOffset < events.size() && m_medArpPos < (events.size() - m_medArpOffset) && events[m_medArpOffset].u16)
 	{
 		m_linearPitchFactor = 16 * events[m_medArpOffset + m_medArpPos].u8;
 		m_medArpPos = static_cast<uint8>((m_medArpPos + 1) % events[m_medArpOffset].u16);
