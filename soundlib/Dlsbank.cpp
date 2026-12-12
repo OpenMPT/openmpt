@@ -1198,7 +1198,10 @@ bool CDLSBank::ConvertSF2ToDLS(SF2LoaderInfo &sf2info)
 
 			sf2info.presetGens.Seek(bag[0].wGenNdx * sizeof(SFGenList));
 			uint16 keyRange = 0xFFFF;
-			if(!sf2info.presetGens.ReadVector(generators, bag[1].wGenNdx - bag[0].wGenNdx))
+			if(bag[1].wGenNdx < bag[0].wGenNdx)
+				break;
+			const uint32 numGenerators = bag[1].wGenNdx - bag[0].wGenNdx;
+			if(!sf2info.presetGens.CanRead(numGenerators * sizeof(SFGenList)) || !sf2info.presetGens.ReadVector(generators, numGenerators))
 				continue;
 			for(const auto &gen : generators)
 			{
@@ -1250,6 +1253,10 @@ bool CDLSBank::ConvertSF2ToDLS(SF2LoaderInfo &sf2info)
 			SFInst insts[2];
 			sf2info.insts.ReadArray(insts);
 			const uint32 numRegions = insts[1].wInstBagNdx - insts[0].wInstBagNdx;
+			if(insts[1].wInstBagNdx < insts[0].wInstBagNdx)
+				break;
+			if(!sf2info.instBags.LengthIsAtLeast(insts[1].wInstBagNdx * sizeof(SFInstBag)))
+				break;
 			dlsIns.Regions.reserve(dlsIns.Regions.size() + numRegions);
 			//Log("\nIns %3d, %2d regions:\n", nIns, pSmp->nRegions);
 			DLSREGION globalZone{};
