@@ -662,6 +662,8 @@ bool CSoundFile::ReadMT2(FileReader &file, ModLoadingFlags loadFlags)
 			break;
 
 		case MagicLE("VST2"):
+			if(numVST)
+				break;
 			numVST = chunk.ReadUint32LE();
 #ifdef MPT_WITH_VST
 			if(!(loadFlags & loadPluginData))
