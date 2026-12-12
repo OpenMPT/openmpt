@@ -1023,14 +1023,14 @@ void IMidiPlugin::ReceiveMidi(mpt::const_byte_span midiData)
 
 	ResetSilence();
 
-	// I think we should only route events to plugins that are explicitely specified as output plugins of the current plugin.
+	// I think we should only route events to plugins that are explicitly specified as output plugins of the current plugin.
 	// This should probably use GetOutputPlugList here if we ever get to support multiple output plugins.
-	PLUGINDEX receiver;
-	if(m_pMixStruct != nullptr && (receiver = m_pMixStruct->GetOutputPlugin()) != PLUGINDEX_INVALID)
+	if(PLUGINDEX receiver = m_pMixStruct ? m_pMixStruct->GetOutputPlugin() : PLUGINDEX_INVALID; receiver > m_nSlot && receiver < MAX_MIXPLUGINS)
 	{
 		IMixPlugin *plugin = m_SndFile.m_MixPlugins[receiver].pMixPlugin;
 		// Add all events to the plugin's queue.
-		plugin->MidiSend(midiData);
+		if(plugin)
+			plugin->MidiSend(midiData);
 	}
 
 #ifdef MODPLUG_TRACKER
