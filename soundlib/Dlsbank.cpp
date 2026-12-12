@@ -1250,6 +1250,10 @@ bool CDLSBank::ConvertSF2ToDLS(SF2LoaderInfo &sf2info)
 			SFInst insts[2];
 			sf2info.insts.ReadArray(insts);
 			const uint32 numRegions = insts[1].wInstBagNdx - insts[0].wInstBagNdx;
+			if(insts[1].wInstBagNdx < insts[0].wInstBagNdx)
+				break;
+			if(!sf2info.instBags.LengthIsAtLeast(insts[1].wInstBagNdx * sizeof(SFInstBag)))
+				break;
 			dlsIns.Regions.reserve(dlsIns.Regions.size() + numRegions);
 			//Log("\nIns %3d, %2d regions:\n", nIns, pSmp->nRegions);
 			DLSREGION globalZone{};
