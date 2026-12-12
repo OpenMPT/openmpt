@@ -324,7 +324,7 @@ void ModSample::SetSustainLoop(SmpLength start, SmpLength end, bool enable, bool
 {
 	nSustainStart = start;
 	nSustainEnd = end;
-	LimitMax(nLoopEnd, nLength);
+	LimitMax(nSustainEnd, nLength);
 	if(nSustainStart < nSustainEnd)
 	{
 		uFlags.set(CHN_SUSTAINLOOP, enable);
