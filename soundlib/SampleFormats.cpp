@@ -1372,15 +1372,12 @@ bool CSoundFile::ReadXIInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 			maxSmp = GetNextFreeSample(nInstr, maxSmp + 1);
 			if(maxSmp != SAMPLEINDEX_INVALID)
 			{
+				if(m_nSamples < maxSmp)
+					m_nSamples = maxSmp;
 				sampleMap[pIns->Keyboard[i]] = maxSmp;
 			}
 		}
 		pIns->Keyboard[i] = sampleMap[pIns->Keyboard[i]];
-	}
-
-	if(m_nSamples < maxSmp)
-	{
-		m_nSamples = maxSmp;
 	}
 
 	std::vector<SampleIO> sampleFlags(fileHeader.numSamples);
@@ -2462,7 +2459,10 @@ bool CSoundFile::ReadITIInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 	for(SAMPLEINDEX i = 0; i < nsamples; i++)
 	{
 		smp = GetNextFreeSample(nInstr, smp + 1);
-		if(smp == SAMPLEINDEX_INVALID) break;
+		if(smp == SAMPLEINDEX_INVALID)
+			break;
+		if(GetNumSamples() < smp)
+			m_nSamples = smp;
 		samplemap[i] = smp;
 		const FileReader::pos_type offset = file.GetPosition();
 		if(!ReadITSSample(smp, file, false))
@@ -2470,7 +2470,6 @@ bool CSoundFile::ReadITIInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 		extraOffset = std::max(extraOffset, file.GetPosition());
 		file.Seek(offset + sizeof(ITSample));
 	}
-	if(GetNumSamples() < smp) m_nSamples = smp;
 
 	// Adjust sample assignment
 	for(auto &sample : pIns->Keyboard)
