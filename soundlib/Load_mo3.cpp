@@ -1797,7 +1797,7 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 						std::size_t extraIndex = (it - headStreamSerials.begin()) - dataStreamSerials.size();
 						for(newSerial = 1; newSerial < 0xffffffffu; ++newSerial)
 						{
-							if(!mpt::contains(dataStreamSerials, newSerial))
+							if(!mpt::contains(dataStreamSerials, newSerial) && extraIndex != 0)
 							{
 								extraIndex -= 1;
 							}
