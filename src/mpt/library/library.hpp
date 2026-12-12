@@ -173,6 +173,9 @@ public:
 	}
 
 	library & operator=(library && other) noexcept {
+		if (this == &other) {
+			return *this;
+		}
 		FreeLibrary(m_hModule);
 		m_hModule = other.m_hModule;
 		other.m_hModule = NULL;
@@ -344,6 +347,9 @@ public:
 	}
 
 	library & operator=(library && other) noexcept {
+		if (this == &other) {
+			return *this;
+		}
 		dlclose(handle);
 		m_hModule = other.handle;
 		other.handle = NULL;
@@ -399,6 +405,9 @@ public:
 	}
 
 	library & operator=(library && other) noexcept {
+		if (this == &other) {
+			return *this;
+		}
 		dlclose(handle);
 		m_hModule = other.handle;
 		other.handle = NULL;
@@ -458,6 +467,9 @@ public:
 	}
 
 	library & operator=(library && other) noexcept {
+		if (this == &other) {
+			return *this;
+		}
 		handle = other.handle;
 		other.handle = nullptr;
 		return *this;
