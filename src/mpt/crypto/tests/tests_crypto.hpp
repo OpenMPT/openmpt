@@ -33,7 +33,7 @@ inline namespace MPT_INLINE_NS {
 namespace tests {
 namespace crypto {
 
-#if (MPT_CLANG_AT_LEAST(13,0,0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13,1,0)
+#if (MPT_CLANG_AT_LEAST(13, 0, 0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13, 1, 0)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wframe-larger-than"
 #endif // MPT_COMPILER_CLANG
@@ -96,7 +96,7 @@ MPT_TEST_GROUP_INLINE("mpt/crypto")
 
 #endif //  MPT_OS_WINDOWS && MPT_CRYPTO_WINDOWS && MPT_DETECTED_NLOHMANN_JSON
 }
-#if (MPT_CLANG_AT_LEAST(13,0,0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13,1,0)
+#if (MPT_CLANG_AT_LEAST(13, 0, 0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13, 1, 0)
 #pragma clang diagnostic pop
 #endif // MPT_COMPILER_CLANG
 

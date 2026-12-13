@@ -24,7 +24,7 @@ namespace tests {
 namespace base {
 namespace math {
 
-#if (MPT_CLANG_AT_LEAST(13,0,0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13,1,0)
+#if (MPT_CLANG_AT_LEAST(13, 0, 0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13, 1, 0)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wframe-larger-than"
 #endif // MPT_COMPILER_CLANG
@@ -137,7 +137,7 @@ MPT_TEST_GROUP_INLINE("mpt/base/math")
 	MPT_TEST_EXPECT_EQUAL(mpt::trunc(-1.4l), -1.0l);
 	MPT_TEST_EXPECT_EQUAL(mpt::trunc(-1.7l), -1.0l);
 }
-#if (MPT_CLANG_AT_LEAST(13,0,0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13,1,0)
+#if (MPT_CLANG_AT_LEAST(13, 0, 0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13, 1, 0)
 #pragma clang diagnostic pop
 #endif // MPT_COMPILER_CLANG
 
