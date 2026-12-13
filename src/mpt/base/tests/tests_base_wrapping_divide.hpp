@@ -28,6 +28,7 @@ namespace wrapping_divide {
 #if MPT_COMPILER_CLANG
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wglobal-constructors"
+#pragma clang diagnostic ignored "-Wframe-larger-than"
 #endif
 MPT_TEST_GROUP_INLINE("mpt/base/wrapping_divide")
 #if MPT_COMPILER_CLANG
