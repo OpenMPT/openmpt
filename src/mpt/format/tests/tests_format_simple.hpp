@@ -29,10 +29,13 @@ namespace tests {
 namespace format {
 namespace simple {
 
+#if (MPT_CLANG_AT_LEAST(13,0,0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13,1,0)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wframe-larger-than"
+#endif // MPT_COMPILER_CLANG
 #if MPT_COMPILER_CLANG
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wglobal-constructors"
-#pragma clang diagnostic ignored "-Wframe-larger-than"
 #endif
 MPT_TEST_GROUP_INLINE("mpt/format/simple")
 #if MPT_COMPILER_CLANG
@@ -227,6 +230,9 @@ MPT_TEST_GROUP_INLINE("mpt/format/simple")
 	MPT_TEST_EXPECT_EQUAL(mpt::format<std::wstring>::flt(6.12345, 4), L"6.123");
 #endif // !MPT_COMPILER_QUIRK_NO_WCHAR
 }
+#if (MPT_CLANG_AT_LEAST(13,0,0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13,1,0)
+#pragma clang diagnostic pop
+#endif // MPT_COMPILER_CLANG
 
 } // namespace simple
 } // namespace format

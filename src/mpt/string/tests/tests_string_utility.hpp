@@ -26,10 +26,13 @@ namespace tests {
 namespace string {
 namespace utility {
 
+#if (MPT_CLANG_AT_LEAST(13,0,0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13,1,0)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wframe-larger-than"
+#endif // MPT_COMPILER_CLANG
 #if MPT_COMPILER_CLANG
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wglobal-constructors"
-#pragma clang diagnostic ignored "-Wframe-larger-than"
 #endif
 MPT_TEST_GROUP_INLINE("mpt/string/utility")
 #if MPT_COMPILER_CLANG
@@ -45,6 +48,9 @@ MPT_TEST_GROUP_INLINE("mpt/string/utility")
 	MPT_TEST_EXPECT_EQUAL(mpt::trim_right(std::string("\0\ta\0b ", 6)), std::string("\0\ta\0b", 5));
 	MPT_TEST_EXPECT_EQUAL(mpt::trim(std::string("\0\ta\0b\0", 6), std::string("\0", 1)), std::string("\ta\0b", 4));
 }
+#if (MPT_CLANG_AT_LEAST(13,0,0) && !defined(MPT_COMPILER_QUIRK_APPLE_CLANG)) || MPT_CLANG_AT_LEAST(13,1,0)
+#pragma clang diagnostic pop
+#endif // MPT_COMPILER_CLANG
 
 } // namespace utility
 } // namespace string
