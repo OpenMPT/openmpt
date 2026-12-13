@@ -9,8 +9,8 @@ is just a high-level summary.
 
  *  zlib: Update to v1.4 (2026-11-05).
  *  mpg123: Update to v1.34.1 (2026-12-04).
- *  minimp3: Update to commit 601b520ca4cb72937a11bfb8e257d27d0205d895
-    (2026-12-11).
+ *  minimp3: Update to commit a86cb039a949337a271c7a342a73b3392628a882
+    (2026-12-13).
  *  stb_vorbis: Update to v1.25 (2026-11-19).
 
 ### libopenmpt 0.6.31 (2026-10-31)
