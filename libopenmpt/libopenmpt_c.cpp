@@ -70,7 +70,7 @@ public:
 	}
 }; // class logfunc_logger
 
-namespace interface {
+namespace c_interface {
 
 class invalid_module_pointer : public openmpt::exception {
 public:
@@ -94,7 +94,7 @@ public:
 	virtual ~argument_null_pointer() noexcept = default;
 };
 
-} // namespace interface
+} // namespace c_interface
 
 static std::string format_exception( const char * const function ) {
 	std::string err;
@@ -152,10 +152,10 @@ static int error_from_exception( const char * * error_message ) {
 		error = OPENMPT_ERROR_OUT_OF_MEMORY;
 		error_message_from_exception( error_message, e );
 
-	} catch ( const openmpt::interface::invalid_module_pointer & e ) {
+	} catch ( const openmpt::c_interface::invalid_module_pointer & e ) {
 		error = OPENMPT_ERROR_INVALID_MODULE_POINTER;
 		error_message_from_exception( error_message, e );
-	} catch ( const openmpt::interface::argument_null_pointer & e ) {
+	} catch ( const openmpt::c_interface::argument_null_pointer & e ) {
 		error = OPENMPT_ERROR_ARGUMENT_NULL_POINTER;
 		error_message_from_exception( error_message, e );
 	} catch ( const openmpt::exception & e ) {
@@ -274,23 +274,23 @@ static void report_exception( const char * const function, openmpt_log_func cons
 	do_report_exception( function, logfunc, loguser, errfunc, erruser, 0, 0, error, error_message );
 }
 
-namespace interface {
+namespace c_interface {
 
 template < typename T >
 void check_soundfile( T * mod ) {
 	if ( !mod ) {
-		throw openmpt::interface::invalid_module_pointer();
+		throw openmpt::c_interface::invalid_module_pointer();
 	}
 }
 
 template < typename T >
 void check_pointer( T * p ) {
 	if ( !p ) {
-		throw openmpt::interface::argument_null_pointer();
+		throw openmpt::c_interface::argument_null_pointer();
 	}
 }
 
-} // namespace interface
+} // namespace c_interface
 
 } // namespace openmpt
 
@@ -638,7 +638,7 @@ openmpt_module * openmpt_module_create_from_memory2( const void * filedata, size
 
 void openmpt_module_destroy( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		delete mod->impl;
 		mod->impl = 0;
 		if ( mod->error_message ) {
@@ -656,7 +656,7 @@ void openmpt_module_destroy( openmpt_module * mod ) {
 
 void openmpt_module_set_log_func( openmpt_module * mod, openmpt_log_func logfunc, void * loguser ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		mod->logfunc = logfunc ? logfunc : openmpt_log_func_default;
 		mod->loguser = loguser;
 		return;
@@ -668,7 +668,7 @@ void openmpt_module_set_log_func( openmpt_module * mod, openmpt_log_func logfunc
 
 void openmpt_module_set_error_func( openmpt_module * mod, openmpt_error_func errfunc, void * erruser ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		mod->errfunc = errfunc ? errfunc : NULL;
 		mod->erruser = erruser;
 		mod->error = OPENMPT_ERROR_OK;
@@ -681,7 +681,7 @@ void openmpt_module_set_error_func( openmpt_module * mod, openmpt_error_func err
 
 int openmpt_module_error_get_last( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->error;
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -691,7 +691,7 @@ int openmpt_module_error_get_last( openmpt_module * mod ) {
 
 const char * openmpt_module_error_get_last_message( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->error_message ? openmpt::strdup( mod->error_message ) : openmpt::strdup( "" );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -701,7 +701,7 @@ const char * openmpt_module_error_get_last_message( openmpt_module * mod ) {
 
 void openmpt_module_error_set_last( openmpt_module * mod, int error ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		mod->error = error;
 		if ( mod->error_message ) {
 			openmpt_free_string( mod->error_message );
@@ -716,7 +716,7 @@ void openmpt_module_error_set_last( openmpt_module * mod, int error ) {
 
 void openmpt_module_error_clear( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		mod->error = OPENMPT_ERROR_OK;
 		if ( mod->error_message ) {
 			openmpt_free_string( mod->error_message );
@@ -731,7 +731,7 @@ void openmpt_module_error_clear( openmpt_module * mod ) {
 
 int openmpt_module_select_subsong( openmpt_module * mod, int32_t subsong ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		mod->impl->select_subsong( subsong );
 		return 1;
 	} catch ( ... ) {
@@ -742,7 +742,7 @@ int openmpt_module_select_subsong( openmpt_module * mod, int32_t subsong ) {
 
 int32_t openmpt_module_get_selected_subsong( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_selected_subsong();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -752,7 +752,7 @@ int32_t openmpt_module_get_selected_subsong( openmpt_module * mod ) {
 
 int32_t openmpt_module_get_restart_order( openmpt_module * mod, int32_t subsong ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_restart_order( subsong );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -762,7 +762,7 @@ int32_t openmpt_module_get_restart_order( openmpt_module * mod, int32_t subsong 
 
 int32_t openmpt_module_get_restart_row( openmpt_module * mod, int32_t subsong ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_restart_row( subsong );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -772,7 +772,7 @@ int32_t openmpt_module_get_restart_row( openmpt_module * mod, int32_t subsong ) 
 
 int openmpt_module_set_repeat_count( openmpt_module * mod, int32_t repeat_count ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		mod->impl->set_repeat_count( repeat_count );
 		return 1;
 	} catch ( ... ) {
@@ -782,7 +782,7 @@ int openmpt_module_set_repeat_count( openmpt_module * mod, int32_t repeat_count 
 }
 int32_t openmpt_module_get_repeat_count( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_repeat_count();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -792,7 +792,7 @@ int32_t openmpt_module_get_repeat_count( openmpt_module * mod ) {
 
 double openmpt_module_get_duration_seconds( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_duration_seconds();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -802,7 +802,7 @@ double openmpt_module_get_duration_seconds( openmpt_module * mod ) {
 
 double openmpt_module_get_time_at_position( openmpt_module * mod, int32_t order, int32_t row ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_time_at_position( order, row );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -812,7 +812,7 @@ double openmpt_module_get_time_at_position( openmpt_module * mod, int32_t order,
 
 double openmpt_module_set_position_seconds( openmpt_module * mod, double seconds ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->set_position_seconds( seconds );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -821,7 +821,7 @@ double openmpt_module_set_position_seconds( openmpt_module * mod, double seconds
 }
 double openmpt_module_get_position_seconds( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_position_seconds();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -831,7 +831,7 @@ double openmpt_module_get_position_seconds( openmpt_module * mod ) {
 
 double openmpt_module_set_position_order_row( openmpt_module * mod, int32_t order, int32_t row ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->set_position_order_row( order, row );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -841,8 +841,8 @@ double openmpt_module_set_position_order_row( openmpt_module * mod, int32_t orde
 
 int openmpt_module_get_render_param( openmpt_module * mod, int param, int32_t * value ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( value );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( value );
 		*value = mod->impl->get_render_param( (openmpt::module::render_param)param );
 		return 1;
 	} catch ( ... ) {
@@ -852,7 +852,7 @@ int openmpt_module_get_render_param( openmpt_module * mod, int param, int32_t * 
 }
 int openmpt_module_set_render_param( openmpt_module * mod, int param, int32_t value ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		mod->impl->set_render_param( (openmpt::module::render_param)param, value );
 		return 1;
 	} catch ( ... ) {
@@ -863,7 +863,7 @@ int openmpt_module_set_render_param( openmpt_module * mod, int param, int32_t va
 
 size_t openmpt_module_read_mono( openmpt_module * mod, int32_t samplerate, size_t count, int16_t * mono ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read( samplerate, count, mono );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -872,7 +872,7 @@ size_t openmpt_module_read_mono( openmpt_module * mod, int32_t samplerate, size_
 }
 size_t openmpt_module_read_stereo( openmpt_module * mod, int32_t samplerate, size_t count, int16_t * left, int16_t * right ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read( samplerate, count, left, right );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -881,7 +881,7 @@ size_t openmpt_module_read_stereo( openmpt_module * mod, int32_t samplerate, siz
 }
 size_t openmpt_module_read_quad( openmpt_module * mod, int32_t samplerate, size_t count, int16_t * left, int16_t * right, int16_t * rear_left, int16_t * rear_right ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read( samplerate, count, left, right, rear_left, rear_right );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -890,7 +890,7 @@ size_t openmpt_module_read_quad( openmpt_module * mod, int32_t samplerate, size_
 }
 size_t openmpt_module_read_float_mono( openmpt_module * mod, int32_t samplerate, size_t count, float * mono ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read( samplerate, count, mono );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -899,7 +899,7 @@ size_t openmpt_module_read_float_mono( openmpt_module * mod, int32_t samplerate,
 }
 size_t openmpt_module_read_float_stereo( openmpt_module * mod, int32_t samplerate, size_t count, float * left, float * right ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read( samplerate, count, left, right );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -908,7 +908,7 @@ size_t openmpt_module_read_float_stereo( openmpt_module * mod, int32_t samplerat
 }
 size_t openmpt_module_read_float_quad( openmpt_module * mod, int32_t samplerate, size_t count, float * left, float * right, float * rear_left, float * rear_right ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read( samplerate, count, left, right, rear_left, rear_right );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -917,7 +917,7 @@ size_t openmpt_module_read_float_quad( openmpt_module * mod, int32_t samplerate,
 }
 size_t openmpt_module_read_interleaved_stereo( openmpt_module * mod, int32_t samplerate, size_t count, int16_t * interleaved_stereo ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read_interleaved_stereo( samplerate, count, interleaved_stereo );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -926,7 +926,7 @@ size_t openmpt_module_read_interleaved_stereo( openmpt_module * mod, int32_t sam
 }
 size_t openmpt_module_read_interleaved_quad( openmpt_module * mod, int32_t samplerate, size_t count, int16_t * interleaved_quad ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read_interleaved_quad( samplerate, count, interleaved_quad );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -935,7 +935,7 @@ size_t openmpt_module_read_interleaved_quad( openmpt_module * mod, int32_t sampl
 }
 size_t openmpt_module_read_interleaved_float_stereo( openmpt_module * mod, int32_t samplerate, size_t count, float * interleaved_stereo ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read_interleaved_stereo( samplerate, count, interleaved_stereo );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -944,7 +944,7 @@ size_t openmpt_module_read_interleaved_float_stereo( openmpt_module * mod, int32
 }
 size_t openmpt_module_read_interleaved_float_quad( openmpt_module * mod, int32_t samplerate, size_t count, float * interleaved_quad ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->read_interleaved_quad( samplerate, count, interleaved_quad );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -954,7 +954,7 @@ size_t openmpt_module_read_interleaved_float_quad( openmpt_module * mod, int32_t
 
 const char * openmpt_module_get_metadata_keys( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		std::string retval;
 		bool first = true;
 		std::vector<std::string> metadata_keys = mod->impl->get_metadata_keys();
@@ -974,8 +974,8 @@ const char * openmpt_module_get_metadata_keys( openmpt_module * mod ) {
 }
 const char * openmpt_module_get_metadata( openmpt_module * mod, const char * key ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( key );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( key );
 		return openmpt::strdup( mod->impl->get_metadata( key ).c_str() );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -985,7 +985,7 @@ const char * openmpt_module_get_metadata( openmpt_module * mod, const char * key
 
 double openmpt_module_get_current_estimated_bpm( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_estimated_bpm();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -994,7 +994,7 @@ double openmpt_module_get_current_estimated_bpm( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_current_speed( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_speed();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1003,7 +1003,7 @@ int32_t openmpt_module_get_current_speed( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_current_tempo( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_tempo();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1012,7 +1012,7 @@ int32_t openmpt_module_get_current_tempo( openmpt_module * mod ) {
 }
 double openmpt_module_get_current_tempo2( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_tempo2();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1021,7 +1021,7 @@ double openmpt_module_get_current_tempo2( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_current_order( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_order();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1030,7 +1030,7 @@ int32_t openmpt_module_get_current_order( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_current_pattern( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_pattern();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1039,7 +1039,7 @@ int32_t openmpt_module_get_current_pattern( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_current_row( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_row();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1048,7 +1048,7 @@ int32_t openmpt_module_get_current_row( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_current_playing_channels( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_playing_channels();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1058,7 +1058,7 @@ int32_t openmpt_module_get_current_playing_channels( openmpt_module * mod ) {
 
 float openmpt_module_get_current_channel_vu_mono( openmpt_module * mod, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_channel_vu_mono( channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1067,7 +1067,7 @@ float openmpt_module_get_current_channel_vu_mono( openmpt_module * mod, int32_t 
 }
 float openmpt_module_get_current_channel_vu_left( openmpt_module * mod, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_channel_vu_left( channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1076,7 +1076,7 @@ float openmpt_module_get_current_channel_vu_left( openmpt_module * mod, int32_t 
 }
 float openmpt_module_get_current_channel_vu_right( openmpt_module * mod, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_channel_vu_right( channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1085,7 +1085,7 @@ float openmpt_module_get_current_channel_vu_right( openmpt_module * mod, int32_t
 }
 float openmpt_module_get_current_channel_vu_rear_left( openmpt_module * mod, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_channel_vu_rear_left( channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1094,7 +1094,7 @@ float openmpt_module_get_current_channel_vu_rear_left( openmpt_module * mod, int
 }
 float openmpt_module_get_current_channel_vu_rear_right( openmpt_module * mod, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_current_channel_vu_rear_right( channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1104,7 +1104,7 @@ float openmpt_module_get_current_channel_vu_rear_right( openmpt_module * mod, in
 
 int32_t openmpt_module_get_num_subsongs( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_num_subsongs();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1113,7 +1113,7 @@ int32_t openmpt_module_get_num_subsongs( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_num_channels( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_num_channels();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1122,7 +1122,7 @@ int32_t openmpt_module_get_num_channels( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_num_orders( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_num_orders();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1131,7 +1131,7 @@ int32_t openmpt_module_get_num_orders( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_num_patterns( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_num_patterns();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1140,7 +1140,7 @@ int32_t openmpt_module_get_num_patterns( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_num_instruments( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_num_instruments();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1149,7 +1149,7 @@ int32_t openmpt_module_get_num_instruments( openmpt_module * mod ) {
 }
 int32_t openmpt_module_get_num_samples( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_num_samples();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1159,7 +1159,7 @@ int32_t openmpt_module_get_num_samples( openmpt_module * mod ) {
 
 const char * openmpt_module_get_subsong_name( openmpt_module * mod, int32_t index ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		std::vector<std::string> names = mod->impl->get_subsong_names();
 		if ( names.size() >= (std::size_t)std::numeric_limits<int32_t>::max() ) {
 			throw std::runtime_error("too many names");
@@ -1175,7 +1175,7 @@ const char * openmpt_module_get_subsong_name( openmpt_module * mod, int32_t inde
 }
 const char * openmpt_module_get_channel_name( openmpt_module * mod, int32_t index ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		std::vector<std::string> names = mod->impl->get_channel_names();
 		if ( names.size() >= (std::size_t)std::numeric_limits<int32_t>::max() ) {
 			throw std::runtime_error("too many names");
@@ -1191,7 +1191,7 @@ const char * openmpt_module_get_channel_name( openmpt_module * mod, int32_t inde
 }
 const char * openmpt_module_get_order_name( openmpt_module * mod, int32_t index ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		std::vector<std::string> names = mod->impl->get_order_names();
 		if ( names.size() >= (std::size_t)std::numeric_limits<int32_t>::max() ) {
 			throw std::runtime_error("too many names");
@@ -1207,7 +1207,7 @@ const char * openmpt_module_get_order_name( openmpt_module * mod, int32_t index 
 }
 const char * openmpt_module_get_pattern_name( openmpt_module * mod, int32_t index ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		std::vector<std::string> names = mod->impl->get_pattern_names();
 		if ( names.size() >= (std::size_t)std::numeric_limits<int32_t>::max() ) {
 			throw std::runtime_error("too many names");
@@ -1223,7 +1223,7 @@ const char * openmpt_module_get_pattern_name( openmpt_module * mod, int32_t inde
 }
 const char * openmpt_module_get_instrument_name( openmpt_module * mod, int32_t index ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		std::vector<std::string> names = mod->impl->get_instrument_names();
 		if ( names.size() >= (std::size_t)std::numeric_limits<int32_t>::max() ) {
 			throw std::runtime_error("too many names");
@@ -1239,7 +1239,7 @@ const char * openmpt_module_get_instrument_name( openmpt_module * mod, int32_t i
 }
 const char * openmpt_module_get_sample_name( openmpt_module * mod, int32_t index ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		std::vector<std::string> names = mod->impl->get_sample_names();
 		if ( names.size() >= (std::size_t)std::numeric_limits<int32_t>::max() ) {
 			throw std::runtime_error("too many names");
@@ -1256,7 +1256,7 @@ const char * openmpt_module_get_sample_name( openmpt_module * mod, int32_t index
 
 int32_t openmpt_module_get_order_pattern( openmpt_module * mod, int32_t order ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_order_pattern( order );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1266,7 +1266,7 @@ int32_t openmpt_module_get_order_pattern( openmpt_module * mod, int32_t order ) 
 
 int openmpt_module_is_order_skip_entry( openmpt_module * mod, int32_t order ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->is_order_skip_entry( order ) ? 1 : 0;
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1275,7 +1275,7 @@ int openmpt_module_is_order_skip_entry( openmpt_module * mod, int32_t order ) {
 }
 int openmpt_module_is_pattern_skip_item( openmpt_module * mod, int32_t pattern ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->is_pattern_skip_item( pattern ) ? 1 : 0;
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1284,7 +1284,7 @@ int openmpt_module_is_pattern_skip_item( openmpt_module * mod, int32_t pattern )
 }
 int openmpt_module_is_order_stop_entry( openmpt_module * mod, int32_t order ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->is_order_stop_entry( order ) ? 1 : 0;
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1293,7 +1293,7 @@ int openmpt_module_is_order_stop_entry( openmpt_module * mod, int32_t order ) {
 }
 int openmpt_module_is_pattern_stop_item( openmpt_module * mod, int32_t pattern ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->is_pattern_stop_item( pattern ) ? 1 : 0;
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1304,7 +1304,7 @@ int openmpt_module_is_pattern_stop_item( openmpt_module * mod, int32_t pattern )
 
 int32_t openmpt_module_get_pattern_num_rows( openmpt_module * mod, int32_t pattern ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_pattern_num_rows( pattern );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1314,7 +1314,7 @@ int32_t openmpt_module_get_pattern_num_rows( openmpt_module * mod, int32_t patte
 
 int32_t openmpt_module_get_pattern_rows_per_beat( openmpt_module * mod, int32_t pattern ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_pattern_rows_per_beat( pattern );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1323,7 +1323,7 @@ int32_t openmpt_module_get_pattern_rows_per_beat( openmpt_module * mod, int32_t 
 }
 int32_t openmpt_module_get_pattern_rows_per_measure( openmpt_module * mod, int32_t pattern ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_pattern_rows_per_measure( pattern );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1333,7 +1333,7 @@ int32_t openmpt_module_get_pattern_rows_per_measure( openmpt_module * mod, int32
 
 uint8_t openmpt_module_get_pattern_row_channel_command( openmpt_module * mod, int32_t pattern, int32_t row, int32_t channel, int command ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return mod->impl->get_pattern_row_channel_command( pattern, row, channel, command );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1343,7 +1343,7 @@ uint8_t openmpt_module_get_pattern_row_channel_command( openmpt_module * mod, in
 
 const char * openmpt_module_format_pattern_row_channel_command( openmpt_module * mod, int32_t pattern, int32_t row, int32_t channel, int command ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return openmpt::strdup( mod->impl->format_pattern_row_channel_command( pattern, row, channel, command ).c_str() );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1353,7 +1353,7 @@ const char * openmpt_module_format_pattern_row_channel_command( openmpt_module *
 
 const char * openmpt_module_highlight_pattern_row_channel_command( openmpt_module * mod, int32_t pattern, int32_t row, int32_t channel, int command ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return openmpt::strdup( mod->impl->highlight_pattern_row_channel_command( pattern, row, channel, command ).c_str() );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1363,7 +1363,7 @@ const char * openmpt_module_highlight_pattern_row_channel_command( openmpt_modul
 
 const char * openmpt_module_format_pattern_row_channel( openmpt_module * mod, int32_t pattern, int32_t row, int32_t channel, size_t width, int pad ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return openmpt::strdup( mod->impl->format_pattern_row_channel( pattern, row, channel, width, pad ? true : false ).c_str() );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1373,7 +1373,7 @@ const char * openmpt_module_format_pattern_row_channel( openmpt_module * mod, in
 
 const char * openmpt_module_highlight_pattern_row_channel( openmpt_module * mod, int32_t pattern, int32_t row, int32_t channel, size_t width, int pad ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		return openmpt::strdup( mod->impl->highlight_pattern_row_channel( pattern, row, channel, width, pad ? true : false ).c_str() );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1383,7 +1383,7 @@ const char * openmpt_module_highlight_pattern_row_channel( openmpt_module * mod,
 
 const char * openmpt_module_get_ctls( openmpt_module * mod ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
+		openmpt::c_interface::check_soundfile( mod );
 		std::string retval;
 		bool first = true;
 		std::vector<std::string> ctls = mod->impl->get_ctls();
@@ -1404,8 +1404,8 @@ const char * openmpt_module_get_ctls( openmpt_module * mod ) {
 
 const char * openmpt_module_ctl_get( openmpt_module * mod, const char * ctl ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
 		return openmpt::strdup( mod->impl->ctl_get( ctl ).c_str() );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1414,8 +1414,8 @@ const char * openmpt_module_ctl_get( openmpt_module * mod, const char * ctl ) {
 }
 int openmpt_module_ctl_get_boolean( openmpt_module * mod, const char * ctl ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
 		return mod->impl->ctl_get_boolean( ctl );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1424,8 +1424,8 @@ int openmpt_module_ctl_get_boolean( openmpt_module * mod, const char * ctl ) {
 }
 int64_t openmpt_module_ctl_get_integer( openmpt_module * mod, const char * ctl ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
 		return mod->impl->ctl_get_integer( ctl );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1434,8 +1434,8 @@ int64_t openmpt_module_ctl_get_integer( openmpt_module * mod, const char * ctl )
 }
 double openmpt_module_ctl_get_floatingpoint( openmpt_module * mod, const char * ctl ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
 		return mod->impl->ctl_get_floatingpoint( ctl );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1444,8 +1444,8 @@ double openmpt_module_ctl_get_floatingpoint( openmpt_module * mod, const char * 
 }
 const char * openmpt_module_ctl_get_text( openmpt_module * mod, const char * ctl ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
 		return openmpt::strdup( mod->impl->ctl_get_text( ctl ).c_str() );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod );
@@ -1455,9 +1455,9 @@ const char * openmpt_module_ctl_get_text( openmpt_module * mod, const char * ctl
 
 int openmpt_module_ctl_set( openmpt_module * mod, const char * ctl, const char * value ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
-		openmpt::interface::check_pointer( value );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
+		openmpt::c_interface::check_pointer( value );
 		mod->impl->ctl_set( ctl, value );
 		return 1;
 	} catch ( ... ) {
@@ -1467,8 +1467,8 @@ int openmpt_module_ctl_set( openmpt_module * mod, const char * ctl, const char *
 }
 int openmpt_module_ctl_set_boolean( openmpt_module * mod, const char * ctl, int value ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
 		mod->impl->ctl_set_boolean( ctl, value ? true : false );
 		return 1;
 	} catch ( ... ) {
@@ -1478,8 +1478,8 @@ int openmpt_module_ctl_set_boolean( openmpt_module * mod, const char * ctl, int 
 }
 int openmpt_module_ctl_set_integer( openmpt_module * mod, const char * ctl, int64_t value ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
 		mod->impl->ctl_set_integer( ctl, value );
 		return 1;
 	} catch ( ... ) {
@@ -1489,8 +1489,8 @@ int openmpt_module_ctl_set_integer( openmpt_module * mod, const char * ctl, int6
 }
 int openmpt_module_ctl_set_floatingpoint( openmpt_module * mod, const char * ctl, double value ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
 		mod->impl->ctl_set_floatingpoint( ctl, value );
 		return 1;
 	} catch ( ... ) {
@@ -1500,9 +1500,9 @@ int openmpt_module_ctl_set_floatingpoint( openmpt_module * mod, const char * ctl
 }
 int openmpt_module_ctl_set_text( openmpt_module * mod, const char * ctl, const char * value ) {
 	try {
-		openmpt::interface::check_soundfile( mod );
-		openmpt::interface::check_pointer( ctl );
-		openmpt::interface::check_pointer( value );
+		openmpt::c_interface::check_soundfile( mod );
+		openmpt::c_interface::check_pointer( ctl );
+		openmpt::c_interface::check_pointer( value );
 		mod->impl->ctl_set_text( ctl, value );
 		return 1;
 	} catch ( ... ) {
@@ -1626,7 +1626,7 @@ openmpt_module_ext * openmpt_module_ext_create_from_memory( const void * filedat
 
 void openmpt_module_ext_destroy( openmpt_module_ext * mod_ext ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		openmpt_module * mod = &mod_ext->mod;
 		mod->impl = 0;
 		delete mod_ext->impl;
@@ -1646,7 +1646,7 @@ void openmpt_module_ext_destroy( openmpt_module_ext * mod_ext ) {
 
 openmpt_module * openmpt_module_ext_get_module( openmpt_module_ext * mod_ext ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		openmpt_module * mod = &mod_ext->mod;
 		return mod;
 	} catch ( ... ) {
@@ -1659,7 +1659,7 @@ openmpt_module * openmpt_module_ext_get_module( openmpt_module_ext * mod_ext ) {
 
 static int get_pattern_row_channel_volume_effect_type( openmpt_module_ext * mod_ext, int32_t pattern, int32_t row, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_pattern_row_channel_volume_effect_type( pattern, row, channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1668,7 +1668,7 @@ static int get_pattern_row_channel_volume_effect_type( openmpt_module_ext * mod_
 }
 static int get_pattern_row_channel_effect_type( openmpt_module_ext * mod_ext, int32_t pattern, int32_t row, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_pattern_row_channel_effect_type( pattern, row, channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1680,7 +1680,7 @@ static int get_pattern_row_channel_effect_type( openmpt_module_ext * mod_ext, in
 
 static int set_current_speed( openmpt_module_ext * mod_ext, int32_t speed ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_current_speed( speed );
 		return 1;
 	} catch ( ... ) {
@@ -1690,7 +1690,7 @@ static int set_current_speed( openmpt_module_ext * mod_ext, int32_t speed ) {
 }
 static int set_current_tempo( openmpt_module_ext * mod_ext, int32_t tempo ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_current_tempo( tempo );
 		return 1;
 	} catch ( ... ) {
@@ -1700,7 +1700,7 @@ static int set_current_tempo( openmpt_module_ext * mod_ext, int32_t tempo ) {
 }
 static int set_tempo_factor( openmpt_module_ext * mod_ext, double factor ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_tempo_factor( factor );
 		return 1;
 	} catch ( ... ) {
@@ -1710,7 +1710,7 @@ static int set_tempo_factor( openmpt_module_ext * mod_ext, double factor ) {
 }
 static double get_tempo_factor( openmpt_module_ext * mod_ext ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_tempo_factor();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1719,7 +1719,7 @@ static double get_tempo_factor( openmpt_module_ext * mod_ext ) {
 }
 static int set_pitch_factor( openmpt_module_ext * mod_ext, double factor ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_pitch_factor( factor );
 		return 1;
 	} catch ( ... ) {
@@ -1729,7 +1729,7 @@ static int set_pitch_factor( openmpt_module_ext * mod_ext, double factor ) {
 }
 static double get_pitch_factor( openmpt_module_ext * mod_ext ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_pitch_factor();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1738,7 +1738,7 @@ static double get_pitch_factor( openmpt_module_ext * mod_ext ) {
 }
 static int set_global_volume( openmpt_module_ext * mod_ext, double volume ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_global_volume( volume );
 		return 1;
 	} catch ( ... ) {
@@ -1748,7 +1748,7 @@ static int set_global_volume( openmpt_module_ext * mod_ext, double volume ) {
 }
 static double get_global_volume( openmpt_module_ext * mod_ext ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_global_volume();
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1757,7 +1757,7 @@ static double get_global_volume( openmpt_module_ext * mod_ext ) {
 }
 static int set_channel_volume( openmpt_module_ext * mod_ext, int32_t channel, double volume ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_channel_volume( channel, volume );
 		return 1;
 	} catch ( ... ) {
@@ -1767,7 +1767,7 @@ static int set_channel_volume( openmpt_module_ext * mod_ext, int32_t channel, do
 }
 static double get_channel_volume( openmpt_module_ext * mod_ext, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_channel_volume( channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1776,7 +1776,7 @@ static double get_channel_volume( openmpt_module_ext * mod_ext, int32_t channel 
 }
 static int set_channel_mute_status( openmpt_module_ext * mod_ext, int32_t channel, int mute ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_channel_mute_status( channel, mute ? true : false );
 		return 1;
 	} catch ( ... ) {
@@ -1786,7 +1786,7 @@ static int set_channel_mute_status( openmpt_module_ext * mod_ext, int32_t channe
 }
 static int get_channel_mute_status( openmpt_module_ext * mod_ext, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_channel_mute_status( channel ) ? 1 : 0;
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1795,7 +1795,7 @@ static int get_channel_mute_status( openmpt_module_ext * mod_ext, int32_t channe
 }
 static int set_instrument_mute_status( openmpt_module_ext * mod_ext, int32_t instrument, int mute ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_instrument_mute_status( instrument, mute ? true : false );
 		return 1;
 	} catch ( ... ) {
@@ -1805,7 +1805,7 @@ static int set_instrument_mute_status( openmpt_module_ext * mod_ext, int32_t ins
 }
 static int get_instrument_mute_status( openmpt_module_ext * mod_ext, int32_t instrument ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_instrument_mute_status( instrument ) ? 1 : 0;
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1814,7 +1814,7 @@ static int get_instrument_mute_status( openmpt_module_ext * mod_ext, int32_t ins
 }
 static int32_t play_note( openmpt_module_ext * mod_ext, int32_t instrument, int32_t note, double volume, double panning ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->play_note( instrument, note, volume, panning );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1823,7 +1823,7 @@ static int32_t play_note( openmpt_module_ext * mod_ext, int32_t instrument, int3
 }
 static int stop_note( openmpt_module_ext * mod_ext, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->stop_note( channel );
 		return 1;
 	} catch ( ... ) {
@@ -1836,7 +1836,7 @@ static int stop_note( openmpt_module_ext * mod_ext, int32_t channel ) {
 
 static int note_off( openmpt_module_ext * mod_ext, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->note_off(channel );
 		return 1;
 	} catch ( ... ) {
@@ -1846,7 +1846,7 @@ static int note_off( openmpt_module_ext * mod_ext, int32_t channel ) {
 }
 static int note_fade( openmpt_module_ext * mod_ext, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->note_fade(channel );
 		return 1;
 	} catch ( ... ) {
@@ -1856,7 +1856,7 @@ static int note_fade( openmpt_module_ext * mod_ext, int32_t channel ) {
 }
 static int set_channel_panning( openmpt_module_ext * mod_ext, int32_t channel, double panning ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_channel_panning( channel, panning );
 		return 1;
 	} catch ( ... ) {
@@ -1866,7 +1866,7 @@ static int set_channel_panning( openmpt_module_ext * mod_ext, int32_t channel, d
 }
 static double get_channel_panning( openmpt_module_ext * mod_ext, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_channel_panning( channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1875,7 +1875,7 @@ static double get_channel_panning( openmpt_module_ext * mod_ext, int32_t channel
 }
 static int set_note_finetune( openmpt_module_ext * mod_ext, int32_t channel, double finetune ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_note_finetune( channel, finetune );
 		return 1;
 	} catch ( ... ) {
@@ -1885,7 +1885,7 @@ static int set_note_finetune( openmpt_module_ext * mod_ext, int32_t channel, dou
 }
 static double get_note_finetune( openmpt_module_ext * mod_ext, int32_t channel ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		return mod_ext->impl->get_note_finetune( channel );
 	} catch ( ... ) {
 		openmpt::report_exception( __func__, mod_ext ? &mod_ext->mod : NULL );
@@ -1897,7 +1897,7 @@ static double get_note_finetune( openmpt_module_ext * mod_ext, int32_t channel )
 
 static int set_current_tempo2( openmpt_module_ext * mod_ext, double tempo ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_soundfile( mod_ext );
 		mod_ext->impl->set_current_tempo2( tempo );
 		return 1;
 	} catch ( ... ) {
@@ -1912,12 +1912,12 @@ static int set_current_tempo2( openmpt_module_ext * mod_ext, double tempo ) {
 
 
 
-int openmpt_module_ext_get_interface( openmpt_module_ext * mod_ext, const char * interface_id, void * interface, size_t interface_size ) {
+int openmpt_module_ext_get_interface( openmpt_module_ext * mod_ext, const char * interface_id, void * interface_p, size_t interface_size ) {
 	try {
-		openmpt::interface::check_soundfile( mod_ext );
-		openmpt::interface::check_pointer( interface_id );
-		openmpt::interface::check_pointer( interface );
-		std::memset( interface, 0, interface_size );
+		openmpt::c_interface::check_soundfile( mod_ext );
+		openmpt::c_interface::check_pointer( interface_id );
+		openmpt::c_interface::check_pointer( interface_p );
+		std::memset( interface_p, 0, interface_size );
 		int result = 0;
 		std::string_view interface_id_sv = interface_id;
 		if ( interface_id_sv == "" ) {
@@ -1926,7 +1926,7 @@ int openmpt_module_ext_get_interface( openmpt_module_ext * mod_ext, const char *
 
 
 		} else if ( ( interface_id_sv == LIBOPENMPT_EXT_C_INTERFACE_PATTERN_VIS ) && ( interface_size == sizeof( openmpt_module_ext_interface_pattern_vis ) ) ) {
-			openmpt_module_ext_interface_pattern_vis * i = static_cast< openmpt_module_ext_interface_pattern_vis * >( interface );
+			openmpt_module_ext_interface_pattern_vis * i = static_cast< openmpt_module_ext_interface_pattern_vis * >( interface_p );
 			i->get_pattern_row_channel_volume_effect_type = &get_pattern_row_channel_volume_effect_type;
 			i->get_pattern_row_channel_effect_type = &get_pattern_row_channel_effect_type;
 			result = 1;
@@ -1934,7 +1934,7 @@ int openmpt_module_ext_get_interface( openmpt_module_ext * mod_ext, const char *
 
 
 		} else if ( ( interface_id_sv == LIBOPENMPT_EXT_C_INTERFACE_INTERACTIVE ) && ( interface_size == sizeof( openmpt_module_ext_interface_interactive ) ) ) {
-			openmpt_module_ext_interface_interactive * i = static_cast< openmpt_module_ext_interface_interactive * >( interface );
+			openmpt_module_ext_interface_interactive * i = static_cast< openmpt_module_ext_interface_interactive * >( interface_p );
 			i->set_current_speed = &set_current_speed;
 			i->set_current_tempo = &set_current_tempo;
 			i->set_tempo_factor = &set_tempo_factor;
@@ -1956,7 +1956,7 @@ int openmpt_module_ext_get_interface( openmpt_module_ext * mod_ext, const char *
 
 
 		} else if ( ( interface_id_sv == LIBOPENMPT_EXT_C_INTERFACE_INTERACTIVE2 ) && ( interface_size == sizeof( openmpt_module_ext_interface_interactive2 ) ) ) {
-			openmpt_module_ext_interface_interactive2 * i = static_cast< openmpt_module_ext_interface_interactive2 * >( interface );
+			openmpt_module_ext_interface_interactive2 * i = static_cast< openmpt_module_ext_interface_interactive2 * >( interface_p );
 			i->note_off = &note_off;
 			i->note_fade = &note_fade;
 			i->set_channel_panning = &set_channel_panning;
@@ -1968,7 +1968,7 @@ int openmpt_module_ext_get_interface( openmpt_module_ext * mod_ext, const char *
 
 
 		} else if ( ( interface_id_sv == LIBOPENMPT_EXT_C_INTERFACE_INTERACTIVE3 ) && ( interface_size == sizeof( openmpt_module_ext_interface_interactive3 ) ) ) {
-			openmpt_module_ext_interface_interactive3 * i = static_cast< openmpt_module_ext_interface_interactive3 * >( interface );
+			openmpt_module_ext_interface_interactive3 * i = static_cast< openmpt_module_ext_interface_interactive3 * >( interface_p );
 			i->set_current_tempo2 = &set_current_tempo2;
 			result = 1;
 
