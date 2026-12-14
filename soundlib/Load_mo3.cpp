@@ -1537,14 +1537,14 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 					} else
 					{
 						// No corresponding stream in data chunk. Find a free serialno.
-						std::size_t extraIndex = (it - headStreamSerials.begin()) - dataStreamSerials.size();
+						std::size_t extraIndexCount = (it - headStreamSerials.begin()) - dataStreamSerials.size() + 1;
 						for(newSerial = 1; newSerial < 0xffffffffu; ++newSerial)
 						{
-							if(!mpt::contains(dataStreamSerials, newSerial) && extraIndex != 0)
+							if(!mpt::contains(dataStreamSerials, newSerial))
 							{
-								extraIndex -= 1;
+								extraIndexCount -= 1;
 							}
-							if(extraIndex == 0)
+							if(extraIndexCount == 0)
 							{
 								break;
 							}
