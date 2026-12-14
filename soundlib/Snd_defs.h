@@ -48,6 +48,8 @@ inline constexpr ROWINDEX MAX_ROWS_PER_BEAT        = 65536;
 inline constexpr ROWINDEX DEFAULT_ROWS_PER_BEAT    = 4;
 inline constexpr ROWINDEX DEFAULT_ROWS_PER_MEASURE = 16;
 
+inline constexpr uint32 MAX_TICKS_PER_ROW = 65536;
+
 inline constexpr ROWINDEX MAX_PATTERN_ROWS       = 4096;
 inline constexpr ORDERINDEX MAX_ORDERS           = ORDERINDEX_MAX + 1;
 inline constexpr PATTERNINDEX MAX_PATTERNS       = 4000;
