@@ -104,7 +104,12 @@ void LFOPlugin::Process(float *pOutL, float *pOutR, uint32 numFrames)
 		{
 			if(m_outputToCC)
 			{
-				plugin->MidiSend(MIDIEvents::CC(static_cast<MIDIEvents::MidiCC>(m_outputParam & 0x7F), static_cast<uint8>((m_outputParam >> 8) & 0x0F), mpt::saturate_round<uint8>(value * 127.0)));
+				const uint8 valueCC = mpt::saturate_round<uint8>(value * 127.0);
+				if(m_lastValueCC != valueCC)
+				{
+					m_lastValueCC = valueCC;
+					plugin->MidiSend(MIDIEvents::CC(static_cast<MIDIEvents::MidiCC>(m_outputParam & 0x7F), static_cast<uint8>((m_outputParam >> 8) & 0x0F), valueCC));
+				}
 			} else
 			{
 				plugin->SetParameter(m_outputParam, static_cast<PlugParamValue>(value));
@@ -192,6 +197,7 @@ void LFOPlugin::PositionChanged()
 	// TODO Changing tempo (with tempo sync enabled), parameter automation over time and setting the LFO phase manually is not considered here.
 	m_phase = m_increment * m_SndFile.GetTotalSampleCount();
 	m_phase -= static_cast<int64>(m_phase);
+	m_lastValueCC = uint8_max;
 }
 
 
@@ -351,6 +357,7 @@ void LFOPlugin::SetChunk(const ChunkData &chunk, bool)
 		m_bypassed = data.bypassed != 0;
 		m_outputToCC = data.outputToCC != 0;
 		m_oneshot = data.loopMode != 0;
+		m_lastValueCC = uint8_max;  // m_outputParam might now refer to a different parameter
 		RecalculateFrequency();
 	}
 }

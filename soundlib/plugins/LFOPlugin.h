@@ -58,6 +58,7 @@ protected:
 	bool m_tempoSync = false, m_polarity = false, m_bypassed = false, m_outputToCC = false, m_oneshot = false;
 
 	// LFO state
+	uint8 m_lastValueCC = uint8_max;
 	double m_computedFrequency = 0.0;
 	double m_phase = 0.0, m_increment = 0.0;
 	double m_random = 0.0, m_nextRandom = 0.0;
