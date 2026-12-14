@@ -5716,6 +5716,7 @@ void CSoundFile::SetSpeed(PlayState &playState, uint32 param) const
 		playState.m_nMusicSpeed = std::max<uint32>(param >> 4u, 1);
 		playState.m_nMusicTempo = ConvertST2Tempo(static_cast<uint8>(param));
 	}
+	LimitMax(playState.m_nMusicSpeed, MAX_TICKS_PER_ROW);
 }
 
 
