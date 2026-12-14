@@ -129,7 +129,7 @@ public:
 	inline void SetDefaultTempoInt(uint32 tempo) noexcept { SetDefaultTempo(TEMPO{mpt::saturate_cast<uint16>(tempo), 0}); }
 	inline TEMPO GetDefaultTempo() const noexcept { return m_defaultTempo; }
 
-	inline void SetDefaultSpeed(uint32 speed) noexcept { m_defaultSpeed = speed ? speed : 6; }
+	inline void SetDefaultSpeed(uint32 speed) noexcept { m_defaultSpeed = speed ? std::min(speed, MAX_TICKS_PER_ROW) : 6; }
 	inline uint32 GetDefaultSpeed() const noexcept { return m_defaultSpeed; }
 };
 
