@@ -328,6 +328,7 @@ void LFOPluginEditor::OnParameterChanged()
 		}
 		m_lfoPlugin.m_outputToCC = outputToCC;
 		m_lfoPlugin.m_outputParam = param;
+		m_lfoPlugin.m_lastValueCC = uint8_max;  // m_outputParam might now refer to a different parameter
 		m_lfoPlugin.SetModified();
 		m_locked = false;
 	}
