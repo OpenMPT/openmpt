@@ -1880,9 +1880,13 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 							if(ret == 0)
 							{
 								eof = true;
+							} else if(ret == OV_HOLE)
+							{
+								// stream hole, just try to continue
 							} else if(ret < 0)
 							{
-								// stream error, just try to continue
+								// stream error, do not continue to avoid invalid state in libvorbis/libvorbisfile
+								eof = true;
 							} else
 							{
 								decodedSamples = ret;
