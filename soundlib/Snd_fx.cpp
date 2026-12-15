@@ -737,10 +737,9 @@ std::vector<GetLengthType> CSoundFile::GetLength(enmGetLengthResetMode adjustMod
 						chn.nOldVolParam = chn.rowCommand.vol;
 					break;
 				case VOLCMD_TONEPORTAMENTO:
-					if(chn.rowCommand.vol)
 					{
 						const auto [porta, clearEffectCommand] = GetVolCmdTonePorta(chn.rowCommand, 0);
-						chn.portamentoSlide = porta;
+						InitTonePortamento(chn, porta);
 						if(clearEffectCommand)
 							command = CMD_NONE;
 					}
