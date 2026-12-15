@@ -1031,6 +1031,7 @@ bool CSoundFile::ReadJ2B(FileReader &file, ModLoadingFlags loadFlags)
 
 	uint32 remainRead = fileHeader.packedLength, remainWrite = fileHeader.unpackedLength, totalWritten = 0;
 	uint32 crc = 0;
+	LimitMax(remainWrite, std::min(remainRead, uint32_max / 1032u) * 1032u);  // 1:1032 is the documented theoretical maximum compression ratio for deflate
 	std::vector<Bytef> amFileData(remainWrite);
 	int retVal = Z_OK;
 	while(remainRead && remainWrite && retVal != Z_STREAM_END)
