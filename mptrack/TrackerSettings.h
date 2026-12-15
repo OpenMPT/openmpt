@@ -733,6 +733,7 @@ public:
 	// Display
 
 	Setting<bool> m_ShowSplashScreen;
+	Setting<bool> showQuickStart;
 	Setting<bool> gbMdiMaximize;
 	Setting<DPIAwarenessMode> dpiAwareness;
 	Setting<LONG> glTreeSplitRatio;
