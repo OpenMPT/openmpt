@@ -388,7 +388,7 @@ size_t IMixPlugin::GetOutputPlugList(std::vector<IMixPlugin *> &list)
 	if(!m_pMixStruct->IsOutputToMaster())
 	{
 		PLUGINDEX nOutput = m_pMixStruct->GetOutputPlugin();
-		if(nOutput > m_nSlot && nOutput != PLUGINDEX_INVALID)
+		if(nOutput > m_nSlot && nOutput < MAX_MIXPLUGINS)
 		{
 			outputPlug = m_SndFile.m_MixPlugins[nOutput].pMixPlugin;
 		}
