@@ -195,7 +195,7 @@ int CMIDIMappingDialog::InsertItem(const CMIDIMappingDirective &m, int insertAt)
 	m_List.SetItemText(insertAt, 1, s);
 
 	const PLUGINDEX plugindex = m.GetPlugIndex();
-	if(plugindex > 0 && plugindex < MAX_MIXPLUGINS)
+	if(plugindex > 0 && plugindex <= MAX_MIXPLUGINS)
 	{
 		const SNDMIXPLUGIN &plug = m_sndFile.m_MixPlugins[plugindex - 1];
 		s.Format(_T("FX%u: "), plugindex);
