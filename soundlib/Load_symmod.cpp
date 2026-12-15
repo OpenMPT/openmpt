@@ -1139,9 +1139,7 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 		case ChunkType::SampleFile:
 		case ChunkType::SamplePacked:
 		case ChunkType::SamplePacked16:
-			if(m_nSamples >= instruments.size())
-				break;
-			if(!externalSamples && (loadFlags & loadSampleData) && CanAddMoreSamples())
+			if(!externalSamples && (loadFlags & loadSampleData) && CanAddMoreSamples() && m_nSamples < instruments.size())
 			{
 				const SAMPLEINDEX sample = ++m_nSamples;
 
@@ -1410,7 +1408,11 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 				patternMap[pos] = patternIndex;
 
 				if(pos.pattern >= numPatterns || pos.start >= trackLen)
+				{
+					// Undo transpose tweak
+					pos.transpose -= seq.transpose;
 					continue;
+				}
 
 				uint8 patternSpeed = static_cast<uint8>(pos.speed);
 
