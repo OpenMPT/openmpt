@@ -38,18 +38,21 @@ enum class PluginMixMode : uint8
 	MiddleSubtract = 4,
 	LRBalance      = 5,
 	Instrument     = 6,
+	NumMixModes    = 7,
 };
 
 struct SNDMIXPLUGININFO
 {
 	// dwInputRouting flags
-	enum RoutingFlags
+	enum RoutingFlags : uint8
 	{
 		irApplyToMaster = 0x01,  // Apply to master mix
 		irBypass        = 0x02,  // Bypass effect
 		irDryMix        = 0x04,  // Wet Mix (dry added)
 		irExpandMix     = 0x08,  // [0%,100%] -> [-200%,200%]
 		irAutoSuspend   = 0x10,  // Plugin will automatically suspend on silence
+
+		allFlags = irApplyToMaster | irBypass | irDryMix | irExpandMix | irAutoSuspend
 	};
 
 	int32le dwPluginId1;   // Plugin type (kEffectMagic, kDmoMagic or custom for built-in plugins)
@@ -141,6 +144,8 @@ struct SNDMIXPLUGIN
 		{ if(plugin < MAX_MIXPLUGINS) Info.dwOutputRouting = plugin + 0x80; else Info.dwOutputRouting = 0; }
 
 	void Destroy();
+
+	void Sanitize(PLUGINDEX plug);
 };
 
 bool CreateMixPluginProc(SNDMIXPLUGIN &mixPlugin, CSoundFile &sndFile);

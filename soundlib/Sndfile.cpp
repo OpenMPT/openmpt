@@ -718,6 +718,11 @@ bool CSoundFile::CreateInternal(FileReader file, ModLoadingFlags loadFlags)
 		return false;
 	}
 
+	for(PLUGINDEX plug = 0; plug < MAX_MIXPLUGINS; plug++)
+	{
+		m_MixPlugins[plug].Sanitize(plug);
+	}
+
 	m_pModSpecs = &GetModSpecifications(GetBestSaveFormat());
 
 	// When reading a file made with an older version of MPT, it might be necessary to upgrade some settings automatically.
