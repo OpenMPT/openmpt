@@ -1027,6 +1027,7 @@ bool CSoundFile::ReadJ2B(FileReader &file, ModLoadingFlags loadFlags)
 
 	// Header is valid, now unpack the RIFF AM file using inflate
 	uLongf destSize = fileHeader.unpackedLength;
+	LimitMax(destSize, std::min(fileHeader.packedLength.get(), uint32_max / 1032u) * 1032u);  // 1:1032 is the documented theoretical maximum compression ratio for deflate
 	std::vector<Bytef> amFileData(destSize);
 	int retVal = uncompress(amFileData.data(), &destSize, mpt::byte_cast<const Bytef*>(filePackedView.data()), static_cast<uint32>(filePackedView.size()));
 
