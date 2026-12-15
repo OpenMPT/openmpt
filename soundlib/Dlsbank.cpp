@@ -1307,6 +1307,10 @@ bool CDLSBank::ConvertSF2ToDLS(SF2LoaderInfo &sf2info)
 				sf2info.instGens.Seek(bags[0].wGenNdx * sizeof(SFInstGenList));
 				uint16 lastOp = SF2_GEN_SAMPLEID;
 				int32 loopStart = 0, loopEnd = 0;
+				if(bags[1].wGenNdx < bags[0].wGenNdx)
+					break;
+				if(!sf2info.instGens.LengthIsAtLeast(bags[1].wGenNdx * sizeof(SFInstGenList)))
+					break;
 				if(!sf2info.instGens.ReadVector(instrGenerators, bags[1].wGenNdx - bags[0].wGenNdx))
 					break;
 				for(const auto &gen : instrGenerators)
