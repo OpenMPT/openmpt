@@ -323,6 +323,10 @@ void IMixPlugin::ProcessMixOps(float * MPT_RESTRICT pOutL, float * MPT_RESTRICT 
 			pOutR[i] += dryRatio * (leftPlugOutput[i] - plugInputL[i]) + wetRatio * (plugInputR[i] - rightPlugOutput[i]);
 		}
 		break;
+
+	case PluginMixMode::NumMixModes:
+		MPT_ASSERT_NOTREACHED();
+		break;
 	}
 
 	// If dry mix is ticked, we add the unprocessed buffer,
@@ -1068,6 +1072,23 @@ void SNDMIXPLUGIN::Destroy()
 	}
 	pluginData.clear();
 	pluginData.shrink_to_fit();
+}
+
+
+void SNDMIXPLUGIN::Sanitize(PLUGINDEX plug)
+{
+	if(!IsOutputToMaster())
+	{
+		if(PLUGINDEX outPlug = GetOutputPlugin(); outPlug <= plug || outPlug >= MAX_MIXPLUGINS)
+			SetOutputToMaster();
+	}
+	if(GetMixMode() >= PluginMixMode::NumMixModes)
+		SetMixMode(PluginMixMode::Default);
+	if(GetGain() < 1)
+		SetGain(10);
+	Info.routingFlags &= SNDMIXPLUGININFO::allFlags;
+	Info.reserved = 0;
+	std::fill(Info.dwReserved, Info.dwReserved + std::size(Info.dwReserved), 0);
 }
 
 
