@@ -1486,7 +1486,7 @@ void CVstPlugin::ReceiveVSTEvents(const VstEvents *events)
 	// This should probably use GetOutputPlugList here if we ever get to support multiple output plugins.
 	PLUGINDEX receiver = m_pMixStruct->GetOutputPlugin();
 
-	if(receiver != PLUGINDEX_INVALID)
+	if(receiver > m_nSlot && receiver < MAX_MIXPLUGINS)
 	{
 		IMixPlugin *plugin = m_SndFile.m_MixPlugins[receiver].pMixPlugin;
 		CVstPlugin *vstPlugin = dynamic_cast<CVstPlugin *>(plugin);
