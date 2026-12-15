@@ -87,7 +87,7 @@ bool CMIDIMapper::Deserialize(FileReader &file)
 		uint32le i32;
 		file.ReadStructPartial(i32, psize - 3);
 
-		if(i8 >= MAX_MIXPLUGINS)
+		if(i8 > MAX_MIXPLUGINS)
 			continue;
 
 		s.SetChannel(((i16 & 1) != 0) ? 0 : 1 + ((i16 >> 1) & 0xF));
