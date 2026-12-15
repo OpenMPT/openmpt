@@ -1051,6 +1051,7 @@ bool CSoundFile::ReadJ2B(FileReader &file, ModLoadingFlags loadFlags)
 	int retVal = Z_OK;
 	try
 	{
+		LimitMax(remainWrite, std::min(remainRead, uint32_max / 1032u) * 1032u);  // 1:1032 is the documented theoretical maximum compression ratio for deflate
 		amFileData.resize(remainWrite);
 		while(remainRead && remainWrite && retVal != Z_STREAM_END)
 		{
@@ -1088,7 +1089,7 @@ bool CSoundFile::ReadJ2B(FileReader &file, ModLoadingFlags loadFlags)
 	} catch(mpt::out_of_memory e)
 	{
 		inflateEnd(&strm);
-		mpt::rethrow_out_of_memory(e);	
+		mpt::rethrow_out_of_memory(e);
 	} catch(const std::exception &)
 	{
 		inflateEnd(&strm);
