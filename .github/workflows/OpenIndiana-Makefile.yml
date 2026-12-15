@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     strategy:
       fail-fast: false
@@ -75,7 +75,15 @@ jobs:
         sudo pkg purge-history
         sudo pkg install --accept developer/illumos-closed developer/opensolaris/osnet 
         sudo pkg purge-history
+        sudo pkg install --accept runtime/lua runtime/perl runtime/python runtime/ruby 
+        sudo pkg purge-history
+        sudo pkg install --accept developer/java/junit
+        sudo pkg purge-history
         sudo pkg install --accept data/docbook text/texinfo 
+        sudo pkg purge-history
+        sudo pkg install --accept print/cups print/filter/ghostscript 
+        sudo pkg purge-history
+        sudo pkg install --accept gnome/gnome-common 
         sudo pkg purge-history
         sudo pkg install --accept metapackages/build-essential
         sudo pkg purge-history
