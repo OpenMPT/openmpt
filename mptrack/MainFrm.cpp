@@ -3701,7 +3701,7 @@ BOOL CMainFrame::OnQueryEndSession()
 void CMainFrame::UpdateDocumentCount()
 {
 	const bool isLoaded = m_quickStartDlg != nullptr;
-	const bool shouldLoad = !m_unloading && !theApp.GetOpenDocumentCount();
+	const bool shouldLoad = !m_unloading && !theApp.GetOpenDocumentCount() && TrackerSettings::Instance().showQuickStart;
 	if(shouldLoad && !isLoaded)
 	{
 		m_quickStartDlg = std::make_unique<QuickStartDlg>(m_TemplateModulePaths, m_ExampleModulePaths, CWnd::FromHandle(m_hWndMDIClient));

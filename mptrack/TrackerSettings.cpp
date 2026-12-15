@@ -172,6 +172,7 @@ TrackerSettings::TrackerSettings(SettingsContainer &conf)
 	, VersionInstallGUID(conf, UL_("Version"), UL_("InstallGUID"), mpt::UUID())
 	// Display
 	, m_ShowSplashScreen(conf, UL_("Display"), UL_("ShowSplashScreen"), true)
+	, showQuickStart(conf, UL_("Display"), UL_("ShowQuickStart"), true)
 	, gbMdiMaximize(conf, UL_("Display"), UL_("MDIMaximize"), true)
 	, dpiAwareness(conf, UL_("Display"), UL_("DPIAwareness"), DPIAwarenessMode::PerMonitorDPIAware)
 	, glTreeSplitRatio(conf, UL_("Display"), UL_("MDITreeRatio"), 128)
