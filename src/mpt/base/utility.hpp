@@ -8,7 +8,7 @@
 #include "mpt/base/detect.hpp"
 #include "mpt/base/namespace.hpp"
 
-#if MPT_CXX_BEFORE(20) || MPT_LIBCXX_LLVM_BEFORE(13000)
+#if MPT_CXX_BEFORE(20) || MPT_LIBCXX_LLVM_BEFORE(13, 0, 0)
 #include "mpt/base/saturate_cast.hpp"
 #include "mpt/base/saturate_round.hpp"
 #endif
@@ -61,7 +61,7 @@ MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr Tdst function_pointer_cast(Tsrc
 
 
 
-#if MPT_CXX_AT_LEAST(20) && !MPT_LIBCXX_LLVM_BEFORE(13000)
+#if MPT_CXX_AT_LEAST(20) && !MPT_LIBCXX_LLVM_BEFORE(13, 0, 0)
 
 using std::in_range;
 
@@ -147,7 +147,7 @@ void reconstruct(T & x, Targs &&... args) {
 
 
 
-#if MPT_CXX_AT_LEAST(20) && !MPT_LIBCXX_LLVM_BEFORE(13000)
+#if MPT_CXX_AT_LEAST(20) && !MPT_LIBCXX_LLVM_BEFORE(13, 0, 0)
 
 using std::cmp_equal;
 using std::cmp_greater;
