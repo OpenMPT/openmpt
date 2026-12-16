@@ -1460,13 +1460,13 @@ bool CSoundFile::SaveXIInstrument(INSTRUMENTINDEX nInstr, std::ostream &f) const
 		if(samples[i] <= GetNumSamples())
 		{
 			xmSample.ConvertToXM(Samples[samples[i]], GetType(), false);
+			mpt::String::WriteBuf(mpt::String::spacePadded, xmSample.name) = m_szNames[samples[i]];
 		} else
 		{
 			MemsetZero(xmSample);
+			std::fill(std::begin(xmSample.name), std::end(xmSample.name), ' ');
 		}
 		sampleFlags[i] = xmSample.GetSampleFormat();
-
-		mpt::String::WriteBuf(mpt::String::spacePadded, xmSample.name) = m_szNames[samples[i]];
 
 		mpt::IO::Write(f, xmSample);
 	}
