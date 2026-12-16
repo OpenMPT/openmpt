@@ -397,7 +397,7 @@ bool ModSequenceSet::Rearrange(const std::vector<SEQUENCEINDEX> &newOrder)
 			m_Sequences[i] = oldSequences[newOrder[i]];
 	}
 
-	if(m_currentSeq > m_Sequences.size())
+	if(m_currentSeq >= m_Sequences.size())
 		m_currentSeq = GetNumSequences() - 1u;
 	return true;
 }

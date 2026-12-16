@@ -378,7 +378,7 @@ CSampleUndo::~CSampleUndo()
 // Remove all undo steps for all samples.
 void CSampleUndo::ClearUndo()
 {
-	for(SAMPLEINDEX smp = 1; smp <= MAX_SAMPLES; smp++)
+	for(SAMPLEINDEX smp = 1; smp < MAX_SAMPLES; smp++)
 	{
 		ClearUndo(UndoBuffer, smp);
 		ClearUndo(RedoBuffer, smp);
