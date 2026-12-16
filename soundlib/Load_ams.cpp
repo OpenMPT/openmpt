@@ -659,7 +659,7 @@ struct AMS2SampleHeader
 		}
 		// Why, oh why, does this format need a c5speed and transpose/finetune at the same time...
 		uint32 newC4speed = ModSample::TransposeToFrequency(relativeTone, MOD2XMFineTune(panFinetune & 0x0F));
-		mptSmp.nC5Speed = (mptSmp.nC5Speed * newC4speed) / 8363;
+		mptSmp.nC5Speed = Util::muldivr_unsigned(mptSmp.nC5Speed, newC4speed, 8363);
 
 		mptSmp.nVolume = (std::min(volume.get(), uint8(127)) * 256 + 64) / 127;
 		if(panFinetune & 0xF0)
