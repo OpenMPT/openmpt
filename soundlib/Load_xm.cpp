@@ -1491,13 +1491,13 @@ bool CSoundFile::SaveXM(std::ostream &f, bool compatibilityExport)
 			if(samples[smp] <= GetNumSamples())
 			{
 				xmSample.ConvertToXM(Samples[samples[smp]], GetType(), compatibilityExport);
+				mpt::String::WriteBuf(mpt::String::spacePadded, xmSample.name) = m_szNames[samples[smp]];
 			} else
 			{
 				MemsetZero(xmSample);
+				std::fill(std::begin(xmSample.name), std::end(xmSample.name), ' ');
 			}
 			sampleFlags[smp] = xmSample.GetSampleFormat();
-
-			mpt::String::WriteBuf(mpt::String::spacePadded, xmSample.name) = m_szNames[samples[smp]];
 
 			mpt::IO::Write(f, xmSample);
 		}
