@@ -673,7 +673,7 @@ bool CSoundFile::CreateInternal(FileReader file, ModLoadingFlags loadFlags)
 	if(m_nDefaultRowsPerMeasure < m_nDefaultRowsPerBeat)
 		m_nDefaultRowsPerMeasure = m_nDefaultRowsPerBeat;
 	LimitMax(m_nDefaultRowsPerBeat, MAX_ROWS_PER_BEAT);
-	LimitMax(m_nDefaultRowsPerMeasure, MAX_ROWS_PER_BEAT);
+	LimitMax(m_nDefaultRowsPerMeasure, MAX_ROWS_PER_MEASURE);
 	LimitMax(m_nDefaultGlobalVolume, MAX_GLOBAL_VOLUME);
 	LimitMax(m_nSamplePreAmp, MAX_PREAMP);
 	LimitMax(m_nVSTiVolume, MAX_PREAMP);
@@ -1912,7 +1912,7 @@ uint32 CSoundFile::GetTickDuration(PlayState &playState) const
 			{
 				bufferCount++;
 				playState.m_dBufferDiff--;
-			} else if(m_PlayState.m_dBufferDiff <= -1)
+			} else if(playState.m_dBufferDiff <= -1)
 			{
 				bufferCount--;
 				playState.m_dBufferDiff++;
@@ -1988,7 +1988,7 @@ SAMPLEINDEX CSoundFile::GetNextFreeSample(INSTRUMENTINDEX targetInstrument, SAMP
 	// in the second pass we check all samples with non-empty sample names.
 	for(int passes = 0; passes < 2; passes++)
 	{
-		for(SAMPLEINDEX i = start; i <= GetModSpecifications().samplesMax; i++)
+		for(SAMPLEINDEX i = std::max(start, SAMPLEINDEX(1)); i <= GetModSpecifications().samplesMax; i++)
 		{
 			// Early exit for FM instruments
 			if(Samples[i].uFlags[CHN_ADLIB] && (targetInstrument == INSTRUMENTINDEX_INVALID || !IsSampleReferencedByInstrument(i, targetInstrument)))
@@ -2032,7 +2032,7 @@ SAMPLEINDEX CSoundFile::GetNextFreeSample(INSTRUMENTINDEX targetInstrument, SAMP
 // INSTRUMENTINDEX_INVALID is returned if no free instrument slot could be found.
 INSTRUMENTINDEX CSoundFile::GetNextFreeInstrument(INSTRUMENTINDEX start) const
 {
-	for(INSTRUMENTINDEX i = start; i <= GetModSpecifications().instrumentsMax; i++)
+	for(INSTRUMENTINDEX i = std::max(start, INSTRUMENTINDEX(1)); i <= GetModSpecifications().instrumentsMax; i++)
 	{
 		if(Instruments[i] == nullptr)
 		{
