@@ -106,7 +106,7 @@ struct SFZFlexEG
 		}
 
 		if(key == "points")
-			points.resize(std::min(static_cast<PointIndex>(v), static_cast<PointIndex>(MAX_ENVPOINTS)));
+			points.resize(static_cast<PointIndex>(mpt::safe_clamp(v, 0.0, double(MAX_ENVPOINTS))));
 		else if(key == "sustain")
 			sustain = mpt::saturate_round<PointIndex>(v);
 		else if(key == "amplitude" || key == "ampeg")
@@ -199,6 +199,8 @@ protected:
 
 	static double CentsToFilterCutoff(double v, const CSoundFile &sndFile, int envBaseCutoff, float envBaseFreq)
 	{
+		if(envBaseCutoff == 0)
+			return 0.0;
 		const auto freq = static_cast<double>(envBaseFreq) * std::pow(2.0, v / 1200.0);
 		return Util::muldivr(sndFile.FrequencyToCutOff(freq), 127, envBaseCutoff) / 127.0;
 	}
@@ -488,7 +490,7 @@ struct SFZRegion
 			filterEnv.Parse(key, value);
 		else if(SFZStartsWith(key, "pitcheg_"))
 			pitchEnv.Parse(key, value);
-		else if(SFZStartsWith(key, "eg") && SFZIsNumeric(key.substr(2, 2)) && key.substr(4, 1) == "_")
+		else if(SFZStartsWith(key, "eg") && key.length() > 5 && SFZIsNumeric(key.substr(2, 2)) && key.substr(4, 1) == "_")
 		{
 			uint8 eg = mpt::parse<uint8>(std::string(key.substr(2, 2)));
 			if(eg >= flexEGs.size())
