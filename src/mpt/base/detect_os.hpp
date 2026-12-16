@@ -440,6 +440,10 @@ static_assert(WDK_NTDDI_VERSION >= MPT_WIN_VERSION);
 #define MPT_OS_NETBSD 1
 
 
+#elif defined(__sun)
+#define MPT_OS_SOLARIS 1
+
+
 #elif defined(__unix__)
 #define MPT_OS_GENERIC_UNIX 1
 
@@ -540,6 +544,9 @@ static_assert(WDK_NTDDI_VERSION >= MPT_WIN_VERSION);
 #endif
 #ifndef MPT_OS_NETBSD
 #define MPT_OS_NETBSD 0
+#endif
+#ifndef MPT_OS_SOLARIS
+#define MPT_OS_SOLARIS 1
 #endif
 #ifndef MPT_OS_GENERIC_UNIX
 #define MPT_OS_GENERIC_UNIX 0
