@@ -1536,7 +1536,7 @@ bool CSoundFile::ReadGT2(FileReader &file, ModLoadingFlags loadFlags)
 					m.volcmd = VOLCMD_VOLUME;
 					if(codingVersion == 0)
 						m.vol = data.volume / 4u;
-					else
+					else if(data.volume >= 0x10 && data.volume <= 0x50)
 						m.vol = (data.volume - 0x10);
 				}
 
