@@ -982,11 +982,13 @@ bool CSoundFile::ReadMT2(FileReader &file, ModLoadingFlags loadFlags)
 			{
 				// VSTi / MIDI synth enabled
 				mptIns->nMidiChannel = synthData.midiChannel + 1;
-				mptIns->nMixPlug = static_cast<PLUGINDEX>(synthData.device + 1);
 				if(synthData.device < 0)
 				{
 					// TODO: This is a MIDI device - maybe use MIDI I/O plugin to emulate those?
 					mptIns->nMidiProgram = synthData.midiProgram + 1;	// MT2 only seems to use this for MIDI devices, not VSTis!
+				} else if(synthData.device < MAX_MIXPLUGINS)
+				{
+					mptIns->nMixPlug = static_cast<PLUGINDEX>(synthData.device + 1);
 				}
 				if(synthData.transpose)
 				{
