@@ -2269,7 +2269,6 @@ bool CSoundFile::ReadNote()
 				// Test case: PeriodLimitUpper.s3m
 				chn.nPeriod = m_nMaxPeriod;
 			}
-			if(m_playBehaviour[kFT2Periods]) Clamp(chn.nPeriod, 1, 31999);
 			period = chn.nPeriod;
 
 			// When glissando mode is set to semitones, clamp to the next halftone.
