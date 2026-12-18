@@ -24,7 +24,7 @@ configuration {}
 		defines { "_WIN32_WINNT=0x0603" }
 		premake.vstudio.storeapp = "8.2"
 		local action = premake.action.current()
-		action.vstudio.windowsTargetPlatformVersion = "10.0.10240.0"
+		action.vstudio.windowsTargetPlatformVersion = "10.0.19041.0"
 		action.vstudio.windowsTargetPlatformMinVersion = "10.0.10240.0"
 
 	elseif _OPTIONS["target"] == "winstore10" then
