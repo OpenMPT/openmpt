@@ -368,7 +368,7 @@ struct SFZRegion
 			auto keyC = value[0];
 			if(keyC >= 'A' && keyC <= 'G')
 				key = keys[keyC - 'A'];
-			if(keyC >= 'a' && keyC <= 'g')
+			else if(keyC >= 'a' && keyC <= 'g')
 				key = keys[keyC - 'a'];
 			else
 				return 0;
