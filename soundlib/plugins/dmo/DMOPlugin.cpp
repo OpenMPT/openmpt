@@ -387,7 +387,7 @@ CString DMOPlugin::GetParamDisplay(PlugParamIndex param)
 						WCHAR *text = nullptr;
 						m_pParamInfo->GetParamText(param, &text);
 
-						const int nValue = mpt::saturate_round<int>(md * (mpi.mpdMaxValue - mpi.mpdMinValue));
+						const int nValue = mpt::saturate_round<int>(md - mpi.mpdMinValue);
 						// Always skip first two strings (param name, unit name)
 						for(int i = 0; i < nValue + 2; i++)
 						{
