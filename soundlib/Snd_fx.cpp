@@ -5709,6 +5709,11 @@ void CSoundFile::DoFreqSlide(ModChannel &chn, int32 &period, int32 amount, bool 
 	{
 		period -= amount;
 	}
+
+	// Test case: FreqWraparound.xm
+	if(m_playBehaviour[kFT2Periods] && static_cast<int16>(period) > 31999 && amount < 0)
+		period = 31999;
+
 	if(period < 1)
 	{
 		period = 1;
