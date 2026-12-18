@@ -84,7 +84,7 @@ inline void Limit(T& val, const C lowerLimit, const C upperLimit)
 
 // Like Limit, but returns value
 template<class T, class C>
-inline T Clamp(T val, const C lowerLimit, const C upperLimit)
+[[nodiscard]] inline T Clamp(T val, const C lowerLimit, const C upperLimit)
 {
 	if(val < lowerLimit) return lowerLimit;
 	else if(val > upperLimit) return upperLimit;

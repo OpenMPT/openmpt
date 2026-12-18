@@ -368,7 +368,7 @@ struct SFZRegion
 			auto keyC = value[0];
 			if(keyC >= 'A' && keyC <= 'G')
 				key = keys[keyC - 'A'];
-			if(keyC >= 'a' && keyC <= 'g')
+			else if(keyC >= 'a' && keyC <= 'g')
 				key = keys[keyC - 'a'];
 			else
 				return 0;
@@ -778,8 +778,8 @@ bool CSoundFile::ReadSFZInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 		uint8 keyLo = region.keyLo, keyHi = region.keyHi;
 		if(keyLo > keyHi)
 			continue;
-		Clamp<uint8, uint8>(keyLo, 0, NOTE_MAX - NOTE_MIN);
-		Clamp<uint8, uint8>(keyHi, 0, NOTE_MAX - NOTE_MIN);
+		Limit<uint8, uint8>(keyLo, 0, NOTE_MAX - NOTE_MIN);
+		Limit<uint8, uint8>(keyHi, 0, NOTE_MAX - NOTE_MIN);
 		SAMPLEINDEX smp = GetNextFreeSample(nInstr, prevSmp + 1);
 		if(smp == SAMPLEINDEX_INVALID)
 			break;
