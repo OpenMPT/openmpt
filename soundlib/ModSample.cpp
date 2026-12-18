@@ -188,7 +188,7 @@ bool ModSample::CopyWaveform(const ModSample &smpFrom, SmpLength start, SmpLengt
 {
 	LimitMax(start, smpFrom.nLength);
 	LimitMax(end, smpFrom.nLength);
-	if(!smpFrom.HasSampleData() || start >= end)
+	if(!smpFrom.HasSampleData() || start >= end || &smpFrom == this)
 		return false;
 	// If we duplicate a sample slot, avoid deleting the sample we just copy from
 	if(smpFrom.sampleb() == sampleb())
