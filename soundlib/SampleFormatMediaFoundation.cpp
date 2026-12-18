@@ -382,6 +382,10 @@ bool CSoundFile::ReadMediaFoundationSample(SAMPLEINDEX sample, FileReader &file,
 		{
 			break;
 		}
+		if(!mfSample)
+		{
+			continue;
+		}
 		MPT_MF_CHECKED(mfSample->ConvertToContiguousBuffer(&buffer));
 		{
 			BYTE *data = NULL;
