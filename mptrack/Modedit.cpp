@@ -453,7 +453,8 @@ INSTRUMENTINDEX CModDoc::ReArrangeInstruments(const std::vector<INSTRUMENTINDEX>
 		{
 			if(m_SndFile.Instruments[origSlot] != nullptr)
 				instrumentHeaders[origSlot] = *m_SndFile.Instruments[origSlot];
-			newIndex[origSlot] = i + 1;
+			if(!newIndex[origSlot])
+				newIndex[origSlot] = i + 1;
 		}
 	}
 
