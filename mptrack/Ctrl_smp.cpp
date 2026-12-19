@@ -2234,7 +2234,7 @@ void CCtrlSamples::OnFineTuneChanged()
 			sample.nC5Speed = n;
 			int transp = GetSampleTransponse(sample);
 			int basenote = (NOTE_MIDDLEC - NOTE_MIN) + transp;
-			Clamp(basenote, BASENOTE_MIN, BASENOTE_MAX);
+			basenote = Clamp(basenote, BASENOTE_MIN, BASENOTE_MAX);
 			basenote -= BASENOTE_MIN;
 			if (basenote != m_CbnBaseNote.GetCurSel())
 			{
@@ -2610,7 +2610,7 @@ void CCtrlSamples::SetFinetune(int step)
 			sample.nC5Speed += step;
 		Limit(sample.nC5Speed, 1u, 9999999u);  // 9999999 is max. in Impulse Tracker
 		int basenote = (NOTE_MIDDLEC - NOTE_MIN) + GetSampleTransponse(sample);
-		Clamp(basenote, BASENOTE_MIN, BASENOTE_MAX);
+		basenote = Clamp(basenote, BASENOTE_MIN, BASENOTE_MAX);
 		basenote -= BASENOTE_MIN;
 		if(basenote != m_CbnBaseNote.GetCurSel())
 			m_CbnBaseNote.SetCurSel(basenote);
