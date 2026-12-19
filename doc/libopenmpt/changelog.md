@@ -8,19 +8,19 @@ is just a high-level summary.
 ### libopenmpt 0.8.11-pre
 
  *  [**Sec**] MO3: When building with libvorbis, shared OGG sample headers could
-    lead to a vector out-of-bounds read by one item (r26122, r26171).
+    lead to a vector out-of-bounds read by one item (r26143, r26181, r26226).
  *  [**Sec**] MO3, OXM: Potential crash due to inconsistent state in libvorbis
-    when reading malformed Vorbis samples (r26225).
+    when reading malformed Vorbis samples (r26231).
  *  [**Sec**] MED: Possible crash due to out-of-bounds read with MED arpeggio
     after switching to a new instrument with tone portamento (r26174).
- *  [**Sec**] Possibile crash due to division-by-zero when trying to play a
+ *  [**Sec**] Possible crash due to division-by-zero when trying to play a
     malicious MPTM file with extremely high ticks per row count (r26237).
  *  [**Sec**] The SymMOD Echo DSP plugin could cause potential out-of-bounds
     reads and writes when using an extremely small (close to 0)
-    play.tempo_factor value (r26322).
+    `play.tempo_factor` ctl value (r26322).
  *  [**Sec**] The DMO Echo DSP plugin could cause potential out-of-bounds reads
     and writes when requesting an extremely high (> 2 GHz) output sample rate
-    (r26321).
+    (r26325).
 
  *  [**New**] `Makefile` now supports OpenIndiana.
 
@@ -31,18 +31,19 @@ is just a high-level summary.
  *  IT: When changing between samples within a multisampled instrument using a
     note without instrument number, the global volume of the new sample was not
     applied.
- *  J2B: Decreased maximum memory consumption for malformed files.
- *  STK: Improve detection heuristics for command 0 arpeggio. Fixes
-    "This is Funk" by Future Freak, and various other files.
  *  MDL: Pattern names were not imported properly in early MDL files.
  *  UNIC: Order list length was incorrect for modules where the pattern count
     and order list length didn't match up.
+ *  STK: Improve detection heuristics for command 0 arpeggio. Fixes
+    "This is Funk" by Future Freak, and various other files.
  *  XM: Detect files saved with UNMO3 and IT2XM, which were previously
     identified as saved with ModPlug Tracker. Fixes playback of zabutom's
     "where do i start" (MO3 extracted from iHyper musicdisk, converted to XM)
     in particular on the last pattern.
  *  XM: Better emulation of FT2's period clamping / wrap-around behaviour with
     Portamento Down effects.
+ *  Various small improvements to reduce CPU time and memory consumption with
+    some malformed files in several formats.
 
  *  zlib: Update to v1.4 (2026-11-05).
  *  mpg123: Update to v1.34.1 (2026-12-04).

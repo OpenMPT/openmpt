@@ -33,55 +33,61 @@ Got questions, comments or bug reports? Visit https://openmpt.org/ where you can
 find our issue tracker and forums.
 
 
-v1.32.13.00 (** December 2026, revision 26273)
+v1.32.13.00 (19 December 2026, revision 26333)
 ----------------------------------------------
 Pattern tab:
-- [Fix] <js> Volume column tone portamento effect memory was applied updated properly during seeking, causing notes to play at the wrong pitch when resuming playback.
+- [Fix] <js> Volume column tone portamento effect memory was not applied properly during seeking, causing notes to play at the wrong pitch when resuming playback.
 
 Sample tab
 - [Fix] <js> Fixed icon and button size mismatch in waveform view toolbar on high-DPI displays.
 - [Fix] <js> Fixed possible crash when trying to read FLAC samples containing truncated RIFF WAVE metadata, or FLAC files containing frames with fewer or more channels than the file header indicated.
 - [Fix] <js> Fixed possible crash with malformed OGG Vorbis files.
+- [Fix] <js> Fixed possible crash when decoding samples through Media Foundation.
 
 Instrument tab
 - [Fix] <js> Fixed icon and button size mismatch in envelope view toolbar on high-DPI displays.
 - [Fix] <js> OpenMPT crashed when running out of free sample slots while reading ITI or XI instruments.
+- [Fix] <js> Fixed potential crashes when reading SFZ files.
 
 VST / DMO Plugins
 - [Fix] <js> Cached shell ID wasn't updated after loading a plugin in cases where the ID no longer matched, potentially causing the wrong plugin to be loaded when reopening the module file.
 - [Fix] <js> The MIDI Mapping dialog did not display mappings for the last plugin slot correctly.
-- [Fix] <js> Receiving MIDI data from a plugin whose output was routed to an empty plugin slot (e.g. missing plugin) could lead to a crash.
-- [Fix] <js> Module files containing malformed plugin routing information could lead to a crash when receiving MIDI data from a plugin or when moving / cloning plugins.
-- [Fix] <js> Fixed crash due when applying legacy plugin pitch bend behaviour with a pitch wheel depth of 0.
+- [Fix] <js> Receiving MIDI data from a plugin whose output was routed to an empty plugin slot (e.g. missing plugin) or otherwise invalid plugin slot could lead to a crash.
+- [Fix] <js> Module files containing malformed plugin routing information could lead to a crash when moving / cloning plugins.
+- [Fix] <js> Fixed crash when applying legacy plugin pitch bend behaviour to an instrument with a pitch wheel depth of 0.
+- [Fix] <js> For DMO parameters with more than two enum values, the wrong parameter value could be displayed in the editor.
 
 MPTM
-- [Fix] <js> Possibile crash when trying to play a malicious file with extremely high ticks per row count.
+- [Fix] <js> Possible crash when trying to play a malicious file with extremely high ticks per row count.
 
 IT
 - [Fix] <js> When changing between samples within a multisampled instrument using a note without instrument number, the global volume of the new sample was not applied (http://bugs.openmpt.org/view.php?id=1999).
 
 XM
 - [Imp] <js> Detect files saved with UNMO3 and IT2XM, which were previously identified as saved with ModPlug Tracker. Fixes playback of zabutom's "where do i start" (MO3 extracted from iHyper musicdisk, converted to XM) in particular on the last pattern.
+- [Fix] <js> Better emulation of FT2's period clamping / wrap-around behaviour with Portamento Down effects.
 
 Other formats
 - [Imp] <js> STK: Improve detection heuristics for command 0 arpeggio. Fixes "This is Funk" by Future Freak, and various other files (http://bugs.openmpt.org/view.php?id=1996).
 - [Fix] <js> AMS: A shadow instrument reference to an instrument after some other sample-less instrument caused the wrong sample data to be copied.
 - [Fix] <js> UNIC: Order list length was incorrect for modules where the pattern count and order list length didn't match up.
 - [Fix] <js> Fixed possible crash with malformed OGG Vorbis samples in MO3 and OXM files.
+- [Fix] <js> MDL: Pattern names were not imported properly in early MDL files.
 - [Fix] <js> MED: Fixed possible crash with MED arpeggio after switching to a new instrument with tone portamento.
 - [Fix] <js> MID: In overly long MIDI files, pattern contents that would be placed past the 65536th order could overwrite previous orders, and sometimes also cause a crash.
 - [Fix] <js> MT2: Fixed possible hang when reading malformed files.
 
 Misc
 - [New] <js> Added hidden setting "Display.ShowQuickStart" to hide the Quick Start / Project Assistant window (http://bugs.openmpt.org/view.php?id=2002).
+- [Fix] <js> Song length estimation could disturb real-time playback in songs using modern tempo mode (and vice versa).
 
 Bundled plugins
-- [Imp] <js> LFO Plugin: Duplicte MIDI CC values are no longer sent to avoid congestion when routing to a physical MIDI output (http://bugs.openmpt.org/view.php?id=2000).
+- [Imp] <js> LFO Plugin: Duplicate MIDI CC values are no longer sent to avoid congestion when routing to a physical MIDI output (http://bugs.openmpt.org/view.php?id=2000).
 - [Fix] <js> MIDI I/O Plugin: When "Internal OpenMPT Output" was used, it was no longer visibly selected when re-opening the plugin editor.
 - [Fix] <js> MIDI I/O Plugin: The MIDI dump edit field was limited to 32767 characters. Longer dumps could be loaded, but not be edited.
 
 Third-Party Libraries
-- [Imp] Update LAME (v4.1), mpg123 (v1.34.1) and zlib (v1.4)
+- [Imp] Update LAME (v4.1), mpg123 (v1.34.1), unrar (v7.3.3) and zlib (v1.4)
 
 
 v1.32.12.00 (31 October 2026, revision 25836)
@@ -204,7 +210,7 @@ Playback
 - [Fix] <js> Avoid potential read past end of sample data in a specific combination of reverse sample playback + offset past sample loop.
 
 MOD
-- [Fix] <js> ProTracker arpeggio wrapraound results in an effective period of 65536 on Paula, not pausing the sample entirely (tx eightbitbubsy).
+- [Fix] <js> ProTracker arpeggio wraparound results in an effective period of 65536 on Paula, not pausing the sample entirely (tx eightbitbubsy).
 
 Other formats
 - [Fix] <js> ULT: Loop points were incorrectly limited for 16-bit samples (http://bugs.openmpt.org/view.php?id=1953).
@@ -239,7 +245,7 @@ Misc
 v1.32.05.00 (9 November 2025, revision 24406)
 ---------------------------------------------
 Pattern tab
-- [Fix] <js> Since OpenMPT 1.31, having both "Contiunous scroll" and "Cursor wrap in pattern editor" disabled, jumping by beat or measure no longer jumped to the first or last row of the pattern and instead stayed on the current row if it was close to the start / end than a beat / measure (http://forum.openmpt.org/index.php?topic=7374.0).
+- [Fix] <js> Since OpenMPT 1.31, having both "Continuous scroll" and "Cursor wrap in pattern editor" disabled, jumping by beat or measure no longer jumped to the first or last row of the pattern and instead stayed on the current row if it was close to the start / end than a beat / measure (http://forum.openmpt.org/index.php?topic=7374.0).
 - [Fix] <js> Transposing a selection didn't refresh the (potentially changed) default volume display if the selection of the last channel didn't contain the volume column.
 - [Fix] <js> Automatically hiding the volume column didn't work for newly-created MODs (http://bugs.openmpt.org/view.php?id=1928).
 
@@ -254,7 +260,7 @@ IT
 - [Mod] <js> Files are no longer interpreted as ModPlug-made (thus disabling all compatibility settings) just because instrument extensions are found (no such files are currently known to exist in the wild).
 
 Third-Party Libraries
-- [Imp] Update ancient (v2.3.0), mpg123 (v1.33.3) and unrar(v7.2.1)
+- [Imp] Update ancient (v2.3.0), mpg123 (v1.33.3) and unrar (v7.2.1)
 
 
 v1.32.04.00 (6 September 2025, revision 24138)
@@ -284,7 +290,7 @@ Misc
 - [Fix] <jh> Wine integration was broken on Wine 10.13 due to a Wine regression.
 
 Third-Party Libraries
-- [Imp] Update lhasa (v0.5.0), mpg123 (v1.33.2) and unrar(v7.1.10)
+- [Imp] Update lhasa (v0.5.0), mpg123 (v1.33.2) and unrar (v7.1.10)
 
 
 v1.32.03.00 (19 July 2025, revision 23823)
