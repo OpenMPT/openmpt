@@ -7,6 +7,30 @@ is just a high-level summary.
 
 ### libopenmpt 0.7.23-pre
 
+ *  [**Sec**] MO3: When building with libvorbis, shared OGG sample headers could
+    lead to a vector out-of-bounds read by one item (r26144, r26182, r26227).
+ *  [**Sec**] MO3, OXM: Potential crash due to inconsistent state in libvorbis
+    when reading malformed Vorbis samples (r26232).
+ *  [**Sec**] Possible crash due to division-by-zero when trying to play a
+    malicious MPTM file with extremely high ticks per row count (r26238).
+ *  [**Sec**] The SymMOD Echo DSP plugin could cause potential out-of-bounds
+    reads and writes when using an extremely small (close to 0)
+    `play.tempo_factor` ctl value (r26323).
+ *  [**Sec**] The DMO Echo DSP plugin could cause potential out-of-bounds reads
+    and writes when requesting an extremely high (> 2 GHz) output sample rate
+    (r26326).
+
+ *  AMS: A shadow instrument reference to an instrument after some other
+    sample-less instrument caused the wrong sample data to be copied.
+ *  XM: Detect files saved with UNMO3 and IT2XM, which were previously
+    identified as saved with ModPlug Tracker. Fixes playback of zabutom's
+    "where do i start" (MO3 extracted from iHyper musicdisk, converted to XM)
+    in particular on the last pattern.
+ *  XM: Better emulation of FT2's period clamping / wrap-around behaviour with
+    Portamento Down effects.
+ *  Various small improvements to reduce CPU time and memory consumption with
+    some malformed files in several formats.
+
  *  zlib: Update to v1.4 (2026-11-05).
  *  mpg123: Update to v1.34.1 (2026-12-04).
  *  minimp3: Update to commit a86cb039a949337a271c7a342a73b3392628a882
