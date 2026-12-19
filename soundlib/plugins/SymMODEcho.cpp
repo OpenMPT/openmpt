@@ -35,7 +35,7 @@ void SymMODEcho::Process(float* pOutL, float* pOutR, uint32 numFrames)
 	const float *srcL = m_mixBuffer.GetInputBuffer(0), *srcR = m_mixBuffer.GetInputBuffer(1);
 	float *outL = m_mixBuffer.GetOutputBuffer(0), *outR = m_mixBuffer.GetOutputBuffer(1);
 
-	const uint32 delayTime = m_SndFile.m_PlayState.m_nSamplesPerTick * m_chunk.param[kEchoDelay];
+	const uint32 delayTime = std::min(m_SndFile.m_PlayState.m_nSamplesPerTick * m_chunk.param[kEchoDelay], uint32_max / 2u);
 	// SymMODs don't have a variable tempo so the tick duration should never change... but if someone loads an instance into an MPTM file we have to account for this.
 	if(m_delayLine.size() < delayTime * 2)
 		m_delayLine.resize(delayTime * 2);
