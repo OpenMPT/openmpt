@@ -27,6 +27,7 @@ class ComprDataIO
 
     int64 UnpPackedSize;
     int64 UnpPackedLeft;
+    int64 UnpUnpackedSize;
 
     bool ShowProgress;
     bool TestMode;
@@ -60,6 +61,16 @@ class ComprDataIO
     void EnableShowProgress(bool Show) {ShowProgress=Show;}
     void GetUnpackedData(byte **Data,size_t *Size);
     void SetPackedSizeToRead(int64 Size) {UnpPackedSize=UnpPackedLeft=Size;}
+
+    // Unlike Unpack::SetDestSize(), which it partially duplicates,
+    // it is updated for every new volume, which is especially important
+    // for CmdExtract::UnstoreFile() when unpacking encrypted volumes
+    // containing stdin data. Only the last volume might have the real data
+    // unpacked size here and packed size can mismatch unpacked because
+    // of encryption block alignment. Without this call we would unstore
+    // data size aligned to encryption block size, resulting in checksum error.
+    void SetUnpackedSizeToWrite(int64 Size) {UnpUnpackedSize=Size;}
+
     void SetTestMode(bool Mode) {TestMode=Mode;}
     void SetSkipUnpCRC(bool Skip) {SkipUnpCRC=Skip;}
     void SetNoFileHeader(bool Mode) {NoFileHeader=Mode;}

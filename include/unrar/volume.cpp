@@ -160,10 +160,7 @@ bool MergeArchive(Archive &Arc,ComprDataIO *DataIO,bool ShowFileName,wchar Comma
   else
     Arc.ReadHeader();
   if (Arc.GetHeaderType()==HEAD_FILE)
-  {
-    Arc.ConvertAttributes();
     Arc.Seek(Arc.NextBlockPos-Arc.FileHead.PackSize,SEEK_SET);
-  }
   if (ShowFileName && !Cmd->DisableNames)
   {
     mprintf(St(MExtrPoints),Arc.FileHead.FileName.c_str());
@@ -178,6 +175,7 @@ bool MergeArchive(Archive &Arc,ComprDataIO *DataIO,bool ShowFileName,wchar Comma
     {
       DataIO->UnpVolume=hd->SplitAfter;
       DataIO->SetPackedSizeToRead(hd->PackSize);
+      DataIO->SetUnpackedSizeToWrite(hd->UnpSize);
     }
 
     DataIO->AdjustTotalArcSize(&Arc);

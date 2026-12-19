@@ -1,22 +1,6 @@
 #include "rar.hpp"
 #define MBFUNCTIONS
 
-#if defined(_UNIX) && defined(MBFUNCTIONS)
-
-static bool WideToCharMap(const wchar *Src,char *Dest,size_t DestSize,bool &Success);
-static void CharToWideMap(const char *Src,wchar *Dest,size_t DestSize,bool &Success);
-
-// In Unix we map high ASCII characters which cannot be converted to Unicode
-// to 0xE000 - 0xE0FF private use Unicode area.
-static const uint MapAreaStart=0xE000;
-
-// Mapped string marker. Initially we used 0xFFFF for this purpose,
-// but it causes MSVC2008 swprintf to fail (it treats 0xFFFF as error marker).
-// While we could workaround it, it is safer to use another character.
-static const uint MappedStringMark=0xFFFE;
-
-#endif
-
 bool WideToChar(const wchar *Src,char *Dest,size_t DestSize)
 {
   bool RetCode=true;
@@ -31,35 +15,44 @@ bool WideToChar(const wchar *Src,char *Dest,size_t DestSize)
   WideToUtf(Src,Dest,DestSize);
 
 #elif defined(MBFUNCTIONS)
-  if (!WideToCharMap(Src,Dest,DestSize,RetCode))
+  mbstate_t ps; // Use thread safe external state based functions.
+  memset (&ps, 0, sizeof(ps));
+  const wchar *SrcParam=Src; // wcsrtombs can change the pointer.
+
+  // Some implementations of wcsrtombs can cause memory analyzing tools
+  // like valgrind to report uninitialized data access. It happens because
+  // internally these implementations call SSE4 based wcslen function,
+  // which reads 16 bytes at once including those beyond of trailing 0.
+  size_t ResultingSize=wcsrtombs(Dest,&SrcParam,DestSize,&ps);
+
+  if (ResultingSize==(size_t)-1 && errno==EILSEQ)
   {
-    mbstate_t ps; // Use thread safe external state based functions.
-    memset (&ps, 0, sizeof(ps));
-    const wchar *SrcParam=Src; // wcsrtombs can change the pointer.
-
-    // Some implementations of wcsrtombs can cause memory analyzing tools
-    // like valgrind to report uninitialized data access. It happens because
-    // internally these implementations call SSE4 based wcslen function,
-    // which reads 16 bytes at once including those beyond of trailing 0.
-    size_t ResultingSize=wcsrtombs(Dest,&SrcParam,DestSize,&ps);
-
-    if (ResultingSize==(size_t)-1 && errno==EILSEQ)
+    // Aborted on inconvertible character. Do not return the truncated
+    // prefix, it can change the path meaning (like "..<bad char>" -> "..").
+    // Convert character by character, replacing inconvertible ones.
+    memset(Dest,0,DestSize);
+    size_t DestPos=0;
+    for (const wchar *s=Src;*s!=0 && DestPos+MB_CUR_MAX<DestSize;s++)
     {
-      // Aborted on inconvertible character not zero terminating the result.
-      // EILSEQ helps to distinguish it from small output buffer abort.
-      // We want to convert as much as we can, so we clean the output buffer
-      // and repeat conversion.
-      memset (&ps, 0, sizeof(ps));
-      SrcParam=Src; // wcsrtombs can change the pointer.
-      memset(Dest,0,DestSize);
-      ResultingSize=wcsrtombs(Dest,&SrcParam,DestSize,&ps);
+      memset(&ps,0,sizeof(ps));
+      // Returns the number of written bytes or -1 on failure.
+      size_t L=wcrtomb(Dest+DestPos,*s,&ps);
+      if (L==(size_t)-1)
+      {
+        Dest[DestPos]='_';
+        L=1;
+      }
+      DestPos+=L;
     }
-
-    if (ResultingSize==(size_t)-1)
-      RetCode=false;
-    if (ResultingSize==0 && *Src!=0)
-      RetCode=false;
+    Dest[Min(DestPos,DestSize-1)]=0;
+    ResultingSize=DestPos;
+    RetCode=false;
   }
+
+  if (ResultingSize==(size_t)-1)
+    RetCode=false;
+  if (ResultingSize==0 && *Src!=0)
+    RetCode=false;
 #else
   for (int I=0;I<DestSize;I++)
   {
@@ -104,9 +97,6 @@ bool CharToWide(const char *Src,wchar *Dest,size_t DestSize)
     RetCode=false;
   if (ResultingSize==0 && *Src!=0)
     RetCode=false;
-
-  if (RetCode==false && DestSize>1)
-    CharToWideMap(Src,Dest,DestSize,RetCode);
 #else
   for (int I=0;I<DestSize;I++)
   {
@@ -146,107 +136,6 @@ bool CharToWide(const std::string &Src,std::wstring &Dest)
   Dest=DestW.data();
   return Result;
 }
-
-
-#if defined(_UNIX) && defined(MBFUNCTIONS)
-// Convert and restore mapped inconvertible Unicode characters. 
-// We use it for extended ASCII names in Unix.
-bool WideToCharMap(const wchar *Src,char *Dest,size_t DestSize,bool &Success)
-{
-  // String with inconvertible characters mapped to private use Unicode area
-  // must have the mark code somewhere.
-  if (wcschr(Src,(wchar)MappedStringMark)==NULL)
-    return false;
-
-  // Seems to be that wcrtomb in some memory analyzing libraries
-  // can produce uninitilized output while reporting success on garbage input.
-  // So we clean the destination to calm analyzers.
-  memset(Dest,0,DestSize);
-  
-  Success=true;
-  uint SrcPos=0,DestPos=0;
-  while (Src[SrcPos]!=0 && DestPos<DestSize-MB_CUR_MAX)
-  {
-    if (uint(Src[SrcPos])==MappedStringMark)
-    {
-      SrcPos++;
-      continue;
-    }
-    // For security reasons do not restore low ASCII codes, so mapping cannot
-    // be used to hide control codes like path separators.
-    if (uint(Src[SrcPos])>=MapAreaStart+0x80 && uint(Src[SrcPos])<MapAreaStart+0x100)
-      Dest[DestPos++]=char(uint(Src[SrcPos++])-MapAreaStart);
-    else
-    {
-      mbstate_t ps;
-      memset(&ps,0,sizeof(ps));
-      if (wcrtomb(Dest+DestPos,Src[SrcPos],&ps)==(size_t)-1)
-      {
-        Dest[DestPos]='_';
-        Success=false;
-      }
-      SrcPos++;
-      memset(&ps,0,sizeof(ps));
-      int Length=mbrlen(Dest+DestPos,MB_CUR_MAX,&ps);
-      DestPos+=Max(Length,1);
-    }
-  }
-  Dest[Min(DestPos,DestSize-1)]=0;
-  return true;
-}
-#endif
-
-
-#if defined(_UNIX) && defined(MBFUNCTIONS)
-// Convert and map inconvertible Unicode characters.
-// We use it for extended ASCII names in Unix.
-void CharToWideMap(const char *Src,wchar *Dest,size_t DestSize,bool &Success)
-{
-  // Map inconvertible characters to private use Unicode area 0xE000.
-  // Mark such string by placing special non-character code before
-  // first inconvertible character.
-  Success=false;
-  bool MarkAdded=false;
-  uint SrcPos=0,DestPos=0;
-  while (DestPos<DestSize)
-  {
-    if (Src[SrcPos]==0)
-    {
-      Success=true;
-      break;
-    }
-    mbstate_t ps;
-    memset(&ps,0,sizeof(ps));
-    size_t res=mbrtowc(Dest+DestPos,Src+SrcPos,MB_CUR_MAX,&ps);
-    if (res==(size_t)-1 || res==(size_t)-2)
-    {
-      // For security reasons we do not want to map low ASCII characters,
-      // so we do not have additional .. and path separator codes.
-      if (byte(Src[SrcPos])>=0x80)
-      {
-        if (!MarkAdded)
-        {
-          Dest[DestPos++]=MappedStringMark;
-          MarkAdded=true;
-          if (DestPos>=DestSize)
-            break;
-        }
-        Dest[DestPos++]=byte(Src[SrcPos++])+MapAreaStart;
-      }
-      else
-        break;
-    }
-    else
-    {
-      memset(&ps,0,sizeof(ps));
-      int Length=mbrlen(Src+SrcPos,MB_CUR_MAX,&ps);
-      SrcPos+=Max(Length,1);
-      DestPos++;
-    }
-  }
-  Dest[Min(DestPos,DestSize-1)]=0;
-}
-#endif
 
 
 // SrcSize is source data size in wide characters, not in bytes.
@@ -767,7 +656,6 @@ std::wstring::size_type wcscasestr(const std::wstring &str, const std::wstring &
 }
 
 
-#ifndef SFX_MODULE
 wchar* wcslower(wchar *s)
 {
   // If string doesn't contain non-English or uppercase English characters,
@@ -821,7 +709,6 @@ void wcsupper(std::wstring &s)
 {
   wcsupper(&s[0]);
 }
-#endif
 
 
 

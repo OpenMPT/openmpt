@@ -25,6 +25,8 @@ typedef wchar_t          wchar;  // Unicode character
 // and small enough to fit to both signed and unsigned 64-bit ints.
 // We use it in situations, when we need to indicate that parameter 
 // is not defined and probably should be calculated inside of function.
+// Also we use it to set the file i/o limit to infinite when the actual
+// file size is unknown.
 // Lower part is intentionally 0x7fffffff, not 0xffffffff, to make it 
 // compatible with 32 bit int64 if 64 bit type is not supported.
 #define INT64NDF INT32TO64(0x7fffffff,0x7fffffff)

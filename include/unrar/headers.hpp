@@ -73,7 +73,8 @@
 #define  EARC_VOLNUMBER     0x0008U // Store a number of current volume.
 
 enum HEADER_TYPE {
-  // RAR 5.0 header types.
+  // RAR 5.0 header types. HEAD_UNKNOWN must be maximum value in enum,
+  // because we reject anything larger than it.
   HEAD_MARK=0x00, HEAD_MAIN=0x01, HEAD_FILE=0x02, HEAD_SERVICE=0x03,
   HEAD_CRYPT=0x04, HEAD_ENDARC=0x05, HEAD_UNKNOWN=0xff,
 
@@ -106,9 +107,11 @@ enum HOST_SYSTEM_TYPE {
 
 
 // We also use these values in extra field, so do not modify them.
+// FSREDIR_UNKNOWN must be maximum value in enum, because we reject
+// anything larger than it.
 enum FILE_SYSTEM_REDIRECT {
   FSREDIR_NONE=0, FSREDIR_UNIXSYMLINK, FSREDIR_WINSYMLINK, FSREDIR_JUNCTION,
-  FSREDIR_HARDLINK, FSREDIR_FILECOPY
+  FSREDIR_HARDLINK, FSREDIR_FILECOPY, FSREDIR_UNKNOWN
 };
 
 
@@ -202,6 +205,12 @@ struct FileHeader:BlockHeader
   RarTime ctime;
   RarTime atime;
 
+  // It is debatable if we shall convert file sizes to unsigned.
+  // While it is more natural for file sizes, some of our file APIs like
+  // File::Tell() and File::FileLength() return signed values, so we would
+  // need to cast. Some well known style guidelines recommend to use signed
+  // for everything but bit fields. Also some modern languages do not have
+  // unsigned type, so potential porting unsigned would be more difficult.
   int64 PackSize;
   int64 UnpSize;
   int64 MaxSize; // Reserve packed and unpacked size bytes for vint of this size.
@@ -269,6 +278,17 @@ struct FileHeader:BlockHeader
     return FileName==Name;
   }
 
+  bool IsSameOS() // Return true if archived OS matches current.
+  {
+  #ifdef _WIN_ALL
+    return HSType==HSYS_WINDOWS;
+  #elif defined(_UNIX)
+    return HSType==HSYS_UNIX;
+  #else
+    return false;
+  #endif
+  }
+
 //  FileHeader& operator = (FileHeader &hd);
 };
 
@@ -283,7 +303,11 @@ struct EndArcHeader:BaseBlock
 
   // 7 additional zero bytes can be stored here if EARC_REVSPACE is set.
 
-  bool NextVolume; // Not last volume.
+  // Not last volume. Useful if last file in a volume fits into volume
+  // completely and doesn't have "split after" flag. So we use NextVolume
+  // to know that we need to continue to next volume.
+  bool NextVolume;
+
   bool DataCRC;
   bool RevSpace;
   bool StoreVolNumber;

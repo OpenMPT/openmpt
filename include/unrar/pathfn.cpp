@@ -1,11 +1,11 @@
 #include "rar.hpp"
 
-wchar* PointToName(const wchar *Path)
+const wchar* PointToName(const wchar *Path)
 {
   for (int I=(int)wcslen(Path)-1;I>=0;I--)
     if (IsPathDiv(Path[I]))
       return (wchar*)&Path[I+1];
-  return (wchar*)((*Path!=0 && IsDriveDiv(Path[1])) ? Path+2:Path);
+  return *Path!=0 && IsDriveDiv(Path[1]) ? Path+2:Path;
 }
 
 
@@ -67,13 +67,17 @@ size_t ConvertPath(const std::wstring *SrcPath,std::wstring *DestPath)
         }
     }
 
-    // Skip any amount of .\ and ..\ in the beginning of path.
-    for (size_t J=I;J<S.size();J++)
-      if (IsPathDiv(S[J]))
-        I=J+1;
+    // Skip any amount of .\ and ..\ in the beginning of path, also as
+    // any amount of dots in the last path component.
+    for (size_t J=I;J<=S.size();J++)
+      if (J==S.size()) // Reached path end while scanning dots.
+        I=J; // Return the empty path.
       else
-        if (S[J]!='.')
-          break;
+        if (IsPathDiv(S[J]))
+          I=J+1;
+        else
+          if (S[J]!='.')
+            break;
     if (I==DestPos) // If nothing was removed.
       break;
     DestPos=I;
@@ -126,7 +130,7 @@ void SetSFXExt(std::wstring &SFXName)
 
 
 // 'Ext' is an extension with the leading dot, like L".rar".
-wchar *GetExt(const wchar *Name)
+const wchar *GetExt(const wchar *Name)
 {
   return Name==NULL ? NULL:wcsrchr(PointToName(Name),'.');
 }
@@ -281,9 +285,15 @@ bool GetAppDataPath(std::wstring &Path,bool Create)
 #if defined(_WIN_ALL)
 bool SHGetPathStrFromIDList(PCIDLIST_ABSOLUTE pidl,std::wstring &Path)
 {
-  std::vector<wchar> Buf(MAX_PATH);
-  bool Success=SHGetPathFromIDList(pidl,Buf.data())!=FALSE;
-  Path=Buf.data();
+  // Allocate size enough for both SHGetPathFromIDList and its *Ex version.
+  std::vector<wchar> Buf(Max(MAXPATHSIZE,MAX_PATH));
+#if _WIN32_WINNT >= _WIN32_WINNT_VISTA // Vista+.
+  bool Success=SHGetPathFromIDListEx(pidl,Buf.data(),(DWORD)Buf.size(),0)!=FALSE;
+#else
+  bool Success=SHGetPathFromIDList(pidl,Buf.data())!=FALSE; // XP, limited to 260 chars.
+#endif
+  if (Success)
+    Path=Buf.data();
   return Success;
 }
 #endif
@@ -306,8 +316,8 @@ void GetRarDataPath(std::wstring &Path,bool Create)
       std::vector<wchar> PathBuf(DataSize/sizeof(wchar));
       RegQueryValueEx(hKey,L"AppData",0,NULL,(BYTE *)PathBuf.data(),&DataSize);
       Path=PathBuf.data();
-      RegCloseKey(hKey);
     }
+    RegCloseKey(hKey);
   }
 
   if (Path.empty() || !FileExist(Path))
@@ -848,7 +858,7 @@ static void GenArcName(std::wstring &ArcName,const std::wstring &GenerateMask,ui
     }
     if (QuoteMode)
       continue;
-    int CurChar=toupperw(Mask[I]);
+    int CurChar=etoupperw(Mask[I]);
     if (CurChar=='H')
       MAsMinutes=2; // Treat next two 'M' after 'H' as minutes.
     if (CurChar=='D' || CurChar=='Y')
@@ -865,15 +875,15 @@ static void GenArcName(std::wstring &ArcName,const std::wstring &GenerateMask,ui
       else
       {
         // Treat 3 or more 'M' as a month name and replace with 'O'.
-        if (I+2<Mask.size() && toupperw(Mask[I+1])=='M' && toupperw(Mask[I+2])=='M')
-          for (uint J=I;J<Mask.size() && toupperw(Mask[J])=='M';J++)
+        if (I+2<Mask.size() && etoupperw(Mask[I+1])=='M' && etoupperw(Mask[I+2])=='M')
+          for (uint J=I;J<Mask.size() && etoupperw(Mask[J])=='M';J++)
             Mask[J]='O';
       }
     if (CurChar=='N')
     {
       uint Digits=GetDigits(ArcNumber);
       uint NCount=0;
-      while (toupperw(Mask[I+NCount])=='N')
+      while (etoupperw(Mask[I+NCount])=='N')
         NCount++;
 
       // Here we ensure that we have enough 'N' characters to fit all digits
@@ -951,7 +961,7 @@ static void GenArcName(std::wstring &ArcName,const std::wstring &GenerateMask,ui
     }
     if (QuoteMode)
       continue;
-    const wchar *ChPtr=wcschr(MaskChars,toupperw(Mask[I]));
+    const wchar *ChPtr=wcschr(MaskChars,etoupperw(Mask[I]));
     if (ChPtr!=nullptr)
     {
       size_t FieldPos=ChPtr-MaskChars;
@@ -973,7 +983,7 @@ static void GenArcName(std::wstring &ArcName,const std::wstring &GenerateMask,ui
       QuoteMode=(Mask[I]=='{');
       continue;
     }
-    const wchar *ChPtr=wcschr(MaskChars,toupperw(Mask[I]));
+    const wchar *ChPtr=wcschr(MaskChars,etoupperw(Mask[I]));
     if (ChPtr==NULL || QuoteMode)
     {
       DateText[J]=Mask[I];
@@ -1121,29 +1131,34 @@ void ConvertToPrecomposed(std::wstring &Name)
 }
 
 
+// Prevent users to accidentally create files, which they might fail to open
+// in their favorite apps or even fail to delete in a file manager.
 void MakeNameCompatible(std::wstring &Name)
 {
   // Remove trailing spaces and dots in file name and in dir names in path.
-  for (int I=0;I<(int)Name.size();I++)
-    if (I+1==Name.size() || IsPathDiv(Name[I+1]))
-      while (I>=0 && (Name[I]=='.' || Name[I]==' '))
+  for (size_t I=0;I<Name.size();I++)
+    if ((Name[I]=='.' || Name[I]==' ') && (I+1==Name.size() || IsPathDiv(Name[I+1])))
+    {
+      // 2024.05.01: Permit several legitimate "dot before separator" cases
+      // including exotic d:.\path1 and d:..\path1 requested by a user.
+      // Leading dots are possible here if specified by user
+      // in the destination path.
+      bool Remove=true;
+      if (Name[I]=='.')
       {
-        if (Name[I]=='.')
-        {
-          // 2024.05.01: Permit ./path1, path1/./path2, ../path1,
-          // path1/../path2 and exotic Win32 d:.\path1, d:..\path1 paths
-          // requested by user. Leading dots are possible here if specified
-          // by user in the destination path.
-          if (I==0 || IsPathDiv(Name[I-1]) || I==2 && IsDriveLetter(Name))
-            break;
-          if (I>=1 && Name[I-1]=='.' && (I==1 || IsPathDiv(Name[I-2]) ||
-              I==3 && IsDriveLetter(Name)))
-            break;
-        }
+        // Permit ./path1, path1/./path2 and d:.\path1.
+        if (I==0 || IsPathDiv(Name[I-1]) || I==2 && IsDriveLetter(Name))
+          Remove=false;
 
-        Name[I]='_';
-        break;
+        // Permit ../path1, path1/../path2 and d:..\path1.
+        if (I>=1 && Name[I-1]=='.' && (I==1 || IsPathDiv(Name[I-2]) ||
+            I==3 && IsDriveLetter(Name)))
+          Remove=false;
       }
+
+      if (Remove)
+        Name[I]='_';
+    }
 
   // Rename reserved device names, such as aux.txt to _aux.txt.
   // We check them in path components too, where they are also prohibited.
@@ -1169,7 +1184,7 @@ void MakeNameCompatible(std::wstring &Name)
               break;
             }
             else
-              if (Devices[J][K]!=toupperw(s[K]))
+              if (Devices[J][K]!=etoupperw(s[K]))
                 break;
       if (MatchFound)
       {
@@ -1192,7 +1207,7 @@ std::wstring GetModuleFileStr()
 {
   HMODULE hModule=nullptr;
   
-  std::vector<wchar> Path(256);
+  std::vector<wchar> Path(MAX_PATH);
   while (Path.size()<=MAXPATHSIZE)
   {
     if (GetModuleFileName(hModule,Path.data(),(DWORD)Path.size())<Path.size())

@@ -3,7 +3,6 @@
 #define UNP_READ_SIZE_MT        0x400000
 #define UNP_BLOCKS_PER_THREAD          2
 
-
 struct UnpackThreadDataList
 {
   UnpackThreadData *D;
@@ -45,6 +44,11 @@ void Unpack::InitMT()
 #pragma clang diagnostic pop  // OPENMPT ADDITION
 #endif  // OPENMPT ADDITION
 
+    // Cast to void* to suppress Clang -Wnontrivial-memcall warning.
+    // Use memset instead of "new {}" syntax, because it would invoke
+    // UnpackThreadData constructor, which doesn't clear most of fields.
+    memset((void*)UnpThreadData,0,sizeof(UnpackThreadData)*MaxItems);
+
     for (uint I=0;I<MaxItems;I++)
     {
       UnpackThreadData *CurData=UnpThreadData+I;
@@ -78,15 +82,21 @@ void Unpack::Unpack5MT(bool Solid)
   UnpThreadData[0].BlockTables=BlockTables;
   uint LastBlockNum=0;
 
-  int DataSize=0;
-  int BlockStart=0;
+  int DataSize=0; // Size of data to process in source buffer.
 
+  int BlockStart=0;
 
   // 'true' if we found a block too large for multithreaded extraction,
   // so we switched to single threaded mode until the end of file.
   // Large blocks could cause too high memory use in multithreaded mode.
   bool LargeBlock=false;
 
+  // We decode Huffman codes in multithreaded mode, assigning the whole number
+  // of Huffman blocks to every thread. If only a part of block is available
+  // at the end of source data buffer, last thread is marked as 'incomplete'
+  // and continues processing at the start of next source data until end of
+  // Huffman block. We can't end such thread immediately at the end of source
+  // data buffer, between Huffman code point can be split between buffers.
   bool Done=false;
   while (!Done)
   {
@@ -97,6 +107,9 @@ void Unpack::Unpack5MT(bool Solid)
     int ReadSize=UnpIO->UnpRead(ReadBufMT+DataSize,(UNP_READ_SIZE_MT-DataSize)&~0xf);
     if (ReadSize<0)
       break;
+
+    // Size left from incomplete last thread in previous buffer combined with
+    // newly read data.
     DataSize+=ReadSize;
     if (DataSize==0)
       break;
@@ -108,6 +121,7 @@ void Unpack::Unpack5MT(bool Solid)
 
     while (BlockStart<DataSize && !Done)
     {
+      // Prepare threads parameters for codes decoding.
       uint BlockNumber=0,BlockNumberMT=0;
       while (BlockNumber<MaxUserThreads*UNP_BLOCKS_PER_THREAD)
       {
@@ -115,17 +129,31 @@ void Unpack::Unpack5MT(bool Solid)
         LastBlockNum=BlockNumber;
         CurData->UnpackPtr=this;
 
+        CurData->DecodedSize=0;
+
         // 'Incomplete' thread is present. This is a thread processing block
         // in the end of buffer, split between two read operations.
         if (CurData->Incomplete)
+        {
+          // For every thread here we set the size of data left in entire
+          // buffer to process from thread starting address. We move incomplete
+          // last thread of previous buffer to first position of current buffer,
+          // so it is the entire buffer for it. Threads are also limited by
+          // currently processed block size, which is typically less.
           CurData->DataSize=DataSize;
+        }
         else
         {
           CurData->Inp.SetExternalBuffer(ReadBufMT+BlockStart);
           CurData->Inp.InitBitInput();
+
+          // For every thread here we set the size of data left in entire
+          // buffer to process from thread starting address. Threads are also
+          // limited by currently processed block size, which is typically less.
           CurData->DataSize=DataSize-BlockStart;
           if (CurData->DataSize==0)
             break;
+
           CurData->DamagedData=false;
           CurData->HeaderRead=false;
           CurData->TableRead=false;
@@ -183,7 +211,7 @@ void Unpack::Unpack5MT(bool Solid)
       if (BlockNumberMT%MaxUserThreads!=0)
         MaxBlockPerThread++;
 
-      // Decode all normal blocks until the first 'large' if any.
+      // Decode all normal blocks until the first 'large', if any.
       for (uint CurBlock=0;CurBlock<BlockNumberMT;CurBlock+=MaxBlockPerThread)
       {
         UnpackThreadDataList *UTD=UTDArray+UTDArrayPos++;
@@ -210,6 +238,7 @@ void Unpack::Unpack5MT(bool Solid)
 
       bool IncompleteThread=false;
 
+      // Single threaded processing of codes decoded above by multiple threads.
       for (uint Block=0;Block<BlockNumber;Block++)
       {
         UnpackThreadData *CurData=UnpThreadData+Block;
@@ -220,8 +249,11 @@ void Unpack::Unpack5MT(bool Solid)
           Done=true;
           break;
         }
+        // 'Incomplete' is the thread reached end of source data buffer,
+        // but still not reached the end of its Huffman code block.
         if (CurData->Incomplete)
         {
+          // Thread read position in big source buffer.
           int BufPos=int(CurData->Inp.InBuf+CurData->Inp.InAddr-ReadBufMT);
           if (DataSize<=BufPos) // Thread exceeded input buffer boundary.
           {
@@ -229,6 +261,7 @@ void Unpack::Unpack5MT(bool Solid)
             break;
           }
           IncompleteThread=true;
+          // Copy data left to buffer start to process it with next buffer.
           memmove(ReadBufMT,ReadBufMT+BufPos,DataSize-BufPos);
           CurData->BlockHeader.BlockSize-=CurData->Inp.InAddr-CurData->BlockHeader.BlockStart;
           CurData->BlockHeader.HeaderSize=0;
@@ -238,14 +271,19 @@ void Unpack::Unpack5MT(bool Solid)
 
           if (Block!=0)
           {
-            // Move the incomplete thread entry to the first position,
-            // so we'll start processing from it. Preserve the original
-            // buffer for decoded data.
+            // Preserve the originally allocated buffer for decoded data.
             UnpackDecodedItem *Decoded=UnpThreadData[0].Decoded;
             uint DecodedAllocated=UnpThreadData[0].DecodedAllocated;
+
+            // Move the incomplete thread entry to the first position,
+            // so we'll start processing next source buffer from it.
             UnpThreadData[0]=*CurData;
+
+            // Restore the originally allocated buffer for this thread slot.
             UnpThreadData[0].Decoded=Decoded;
             UnpThreadData[0].DecodedAllocated=DecodedAllocated;
+
+            // 'Incomplete' flag is assigned to thread slot 0, reset it here.
             CurData->Incomplete=false;
           }
 
@@ -313,7 +351,6 @@ void Unpack::UnpackDecode(UnpackThreadData &D)
     return;
   }
 
-  D.DecodedSize=0;
   int BlockBorder=D.BlockHeader.BlockStart+D.BlockHeader.BlockSize-1;
 
   // Reserve enough space even for filter entry.

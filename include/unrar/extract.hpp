@@ -44,6 +44,9 @@ class CmdExtract
     void GetFirstVolIfFullSet(const std::wstring &SrcName,bool NewNumbering,std::wstring &DestName);
 #endif
     bool CheckWinLimit(Archive &Arc,std::wstring &ArcFileName);
+#if !defined(SFX_MODULE) && !defined(RARDLL)
+    void DeleteArchive(Archive &Arc,const std::wstring &ArcName);
+#endif
 
     RarTime StartTime; // Time when extraction started.
 
@@ -77,8 +80,9 @@ class CmdExtract
     // in target was extracted.
     bool ConvertSymlinkPaths;
 
-    // Last path checked for symlinks. We use it to improve the performance,
-    // so we do not check recently checked folders again.
+    // Last path checked by LinksToDirs() for symlinks presence.
+    // We use it to improve the performance, so we do not check recently
+    // checked folders again.
     std::wstring LastCheckedSymlink;
 
 #if defined(_WIN_ALL) && !defined(SFX_MODULE) && !defined(SILENT)

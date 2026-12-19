@@ -138,6 +138,12 @@ bool QuickOpen::Read(void *Data,size_t Size,size_t &Result)
     return false;
   }
 
+  if (SeekPos+Size<SeekPos) // Overflow check for extra safety.
+  {
+    ErrHandler.ArcBrokenMsg(Arc->FileName);
+    ErrHandler.Exit(RARX_CRC); // It is safer to exit immediately.
+  }
+
   if (SeekPos>=LastReadHeaderPos && SeekPos+Size<=LastReadHeaderPos+LastReadHeader.size())
   {
     memcpy(Data,&LastReadHeader[size_t(SeekPos-LastReadHeaderPos)],Size);
