@@ -24,6 +24,7 @@ Unpack::Unpack(ComprDataIO *DataIO)
   Suspended=false;
   UnpSomeRead=false;
   ExtraDist=false;
+  LastMethod=0;
 #ifdef RAR_SMP
   MaxUserThreads=1;
   UnpThreadPool=NULL;
@@ -79,12 +80,11 @@ void Unpack::Init(uint64 WinSize,bool Solid)
 {
   // Minimum window size must be at least twice more than maximum possible
   // size of filter block, which is 0x10000 in RAR now. If window size is
-  // smaller, we can have a block with never cleared flt->NextWindow flag
+  // smaller, there can be a block with never cleared flt->NextWindow flag
   // in UnpWriteBuf(). Minimum window size 0x20000 would be enough, but let's
   // use 0x40000 for extra safety and possible filter area size expansion.
-  const size_t MinAllocSize=0x40000;
-  if (WinSize<MinAllocSize)
-    WinSize=MinAllocSize;
+  if (WinSize<MinDictAllocSize)
+    WinSize=MinDictAllocSize;
 
   if (WinSize>Min(0x10000000000ULL,UNPACK_MAX_DICT)) // Window size must not exceed 1 TB.
     throw std::bad_alloc();
@@ -99,8 +99,8 @@ void Unpack::Init(uint64 WinSize,bool Solid)
 
   // Solid block shall use the same window size for all files.
   // But if Window isn't initialized when Solid is set, it means that
-  // first file in solid block doesn't have the solid flag. We initialize
-  // the window anyway for such malformed archive.
+  // first file in solid block has the solid flag. We initialize the window
+  // anyway for such malformed archive here, but then reject it in DoUnpack().
   // Non-solid files shall use their specific window sizes,
   // so current window size and unpack routine behavior doesn't depend on
   // previously unpacked files and their extraction order.
@@ -119,11 +119,12 @@ void Unpack::Init(uint64 WinSize,bool Solid)
   // solid stream. So if we are here, we are either creating a new window
   // or increasing the size of non-solid window. So we could safely reject
   // current window data without copying them to a new window.
-  if (Solid && (Window!=NULL || Fragmented && WinSize>FragWindow.GetWinSize()))
+  if (Solid && (Window!=nullptr || Fragmented && WinSize>FragWindow.GetWinSize()))
     throw std::bad_alloc();
 
   Alloc.delete_l<byte>(Window); // delete Window;
   Window=nullptr;
+  AllocWinSize=0;
   
   try
   {
@@ -157,30 +158,46 @@ void Unpack::Init(uint64 WinSize,bool Solid)
 }
 
 
-void Unpack::DoUnpack(uint Method,bool Solid)
+bool Unpack::DoUnpack(uint Method,bool Solid)
 {
-  // Methods <50 will crash in Fragmented mode when accessing NULL Window.
+  // Perform sanity check before calling the legacy decompression.
+  // Methods <50 crash in Fragmented mode when accessing nullptr Window.
   // They cannot be called in such mode now, but we check it below anyway
-  // just for extra safety.
+  // for extra safety. Also these methods require power of 2 window size
+  // and "one less than a power of 2" bit mask. Also cap the window size
+  // for them to a proper value, which can't be less than MinDictAllocSize.
+  // Also do not allow different compression algorithms in the same solid
+  // stream, because it can lead to unexpected data reuse.
   switch(Method)
   {
 #ifndef SFX_MODULE
     case 15: // RAR 1.5 compression.
-      if (!Fragmented)
-        Unpack15(Solid);
+      if (Fragmented || (MaxWinMask & (MaxWinMask + 1)) != 0 ||
+          Solid && LastMethod!=15 ||
+          MaxWinSize>Max(0x10000,MinDictAllocSize))
+        return false;
+      Unpack15(Solid);
       break;
     case 20: // RAR 2.x compression.
     case 26: // Files larger than 2GB.
-      if (!Fragmented)
-        Unpack20(Solid);
+      if (Fragmented || (MaxWinMask & (MaxWinMask + 1)) != 0 || 
+          Solid && LastMethod!=20 && LastMethod!=26 ||
+          MaxWinSize>Max(0x100000,MinDictAllocSize))
+        return false;
+      Unpack20(Solid);
       break;
     case 29: // RAR 3.x compression.
-      if (!Fragmented)
-        Unpack29(Solid);
+      if (Fragmented || (MaxWinMask & (MaxWinMask + 1)) != 0 || 
+          Solid && LastMethod!=29 ||
+          MaxWinSize>Max(0x400000,MinDictAllocSize))
+        return false;
+      Unpack29(Solid);
       break;
 #endif
     case VER_PACK5: // 50. RAR 5.0 and 7.0 compression algorithms.
     case VER_PACK7: // 70.
+      if (Solid && LastMethod!=VER_PACK5 && LastMethod!=VER_PACK7)
+        return false;
       ExtraDist=(Method==VER_PACK7);
 #ifdef RAR_SMP
       if (MaxUserThreads>1)
@@ -200,6 +217,8 @@ void Unpack::DoUnpack(uint Method,bool Solid)
       Unpack5(Solid);
       break;
   }
+  LastMethod=Method;
+  return true;
 }
 
 

@@ -6,8 +6,8 @@ static const uint MaxVolumes=65535;
 
 RecVolumes5::RecVolumes5(CommandData *Cmd,bool TestOnly)
 {
-  RealBuf=NULL;
-  RealReadBuffer=NULL;
+  RealBuf=nullptr;
+  RealReadBuffer=nullptr;
 
   DataCount=0;
   RecCount=0;
@@ -24,13 +24,13 @@ RecVolumes5::RecVolumes5(CommandData *Cmd,bool TestOnly)
   for (uint I=0;I<MaxUserThreads;I++)
   {
     ThreadData[I].RecRSPtr=this;
-    ThreadData[I].RS=NULL;
+    ThreadData[I].RS=nullptr;
   }
 
   if (TestOnly)
   {
 #ifdef RAR_SMP
-    RecThreadPool=NULL;
+    RecThreadPool=nullptr;
 #endif
   }
   else
@@ -38,8 +38,8 @@ RecVolumes5::RecVolumes5(CommandData *Cmd,bool TestOnly)
 #ifdef RAR_SMP
     RecThreadPool=new ThreadPool(MaxUserThreads);
 #endif
-    RealBuf=new byte[TotalBufferSize+SSE_ALIGNMENT];
-    Buf=(byte *)ALIGN_VALUE(RealBuf,SSE_ALIGNMENT);
+    RealBuf=new byte[TotalBufferSize+RS16_ALIGNMENT];
+    Buf=(byte *)ALIGN_VALUE(RealBuf,RS16_ALIGNMENT);
   }
 }
 
@@ -53,6 +53,7 @@ RecVolumes5::~RecVolumes5()
   for (uint I=0;I<MaxUserThreads;I++)
     delete ThreadData[I].RS;
   delete[] ThreadData;
+  delete[] SharedMX;
 #ifdef RAR_SMP
   delete RecThreadPool;
 #endif
@@ -70,7 +71,7 @@ THREAD_PROC(RecThreadRS)
 #endif
 
 
-void RecVolumes5::ProcessRS(CommandData *Cmd,uint DataNum,const byte *Data,uint MaxRead,bool Encode)
+bool RecVolumes5::ProcessRS(CommandData *Cmd,uint DataNum,const byte *Data,uint MaxRead,bool Encode)
 {
 /*
   RSCoder16 RS;
@@ -88,20 +89,24 @@ void RecVolumes5::ProcessRS(CommandData *Cmd,uint DataNum,const byte *Data,uint 
   if (ThreadNumber<1)
     ThreadNumber=1;
   uint ThreadDataSize=MaxRead/ThreadNumber;
-  ThreadDataSize+=(ThreadDataSize&1); // Must be even for 16-bit RS coder.
-#ifdef USE_SSE
-  ThreadDataSize=ALIGN_VALUE(ThreadDataSize,SSE_ALIGNMENT); // Alignment for SSE operations.
-#endif
+  
+  ThreadDataSize=ALIGN_VALUE(ThreadDataSize,RS16_ALIGNMENT); // Align properly.
+
   if (ThreadDataSize<MinThreadBlock)
     ThreadDataSize=MinThreadBlock;
 
   for (size_t I=0,CurPos=0;I<ThreadNumber && CurPos<MaxRead;I++)
   {
     RecRSThreadData *td=ThreadData+I;
-    if (td->RS==NULL)
+    if (td->RS==nullptr)
     {
       td->RS=new RSCoder16;
-      td->RS->Init(DataCount,RecCount,Encode ? NULL:ValidFlags);
+      td->RS->SetSharedMX(&SharedMX);
+#ifdef RAR_SMP
+      td->RS->SetThreadPool(RecThreadPool,MaxUserThreads);
+#endif
+      if (!td->RS->Init(DataCount,RecCount,Encode ? nullptr:ValidFlags))
+        return false;
     }
     td->DataNum=DataNum;
     td->Data=Data;
@@ -126,8 +131,9 @@ void RecVolumes5::ProcessRS(CommandData *Cmd,uint DataNum,const byte *Data,uint 
 #endif
   }
 #ifdef RAR_SMP
-    RecThreadPool->WaitDone();
+  RecThreadPool->WaitDone();
 #endif // RAR_SMP
+  return true;
 }
 
 
@@ -141,7 +147,7 @@ void RecVolumes5::ProcessAreaRS(RecRSThreadData *td)
 
 
 
-bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
+bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool FromExtract)
 {
   std::wstring ArcName=Name;
 
@@ -155,7 +161,7 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
   std::wstring FirstVolName;
   std::wstring LongestRevName;
 
-  int64 RecFileSize=0;
+  uint64 RecFileSize=0,FirstVolSize=0;
 
   FindFile VolFind;
   VolFind.SetMask(ArcName);
@@ -167,9 +173,10 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
 
     Archive *Vol=new Archive(Cmd);
     int ItemPos=-1;
+    bool RevFile=CmpExt(fd.Name,L"rev");
     if (!fd.IsDir && Vol->WOpen(fd.Name))
     {
-      if (CmpExt(fd.Name,L"rev"))
+      if (RevFile)
       {
         uint RecNum=ReadHeader(Vol,FoundRecVolumes==0);
         if (RecNum!=0)
@@ -177,8 +184,7 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
           if (FoundRecVolumes==0)
             RecFileSize=Vol->FileLength();
 
-          ItemPos=RecNum;
-          FoundRecVolumes++;
+          ItemPos=RecNum; // Position to store .rev entry in RecItems.
 
           if (fd.Name.size()>LongestRevName.size())
             LongestRevName=fd.Name;
@@ -206,6 +212,9 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
             VolNum+=(fd.Name[NumPos]-'0')*K;
           if (VolNum==0 || VolNum>MaxVolumes)
             continue;
+          if (FirstVolSize==0)
+            FirstVolSize=Vol->FileLength();
+
           size_t CurSize=RecItems.size();
           if (VolNum>CurSize)
           {
@@ -219,20 +228,32 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
             VolNameToFirstName(fd.Name,FirstVolName,true);
         }
     }
-    if (ItemPos==-1)
-      delete Vol; // Skip found file, it is not RAR or REV volume.
+
+    // Skip found file if it is not RAR or REV volume. Also skip if found
+    // more REV volumes than needed.
+    if (ItemPos==-1 || (size_t)ItemPos>=RecItems.size())
+      delete Vol;
     else
-      if ((uint)ItemPos<RecItems.size()) // Check if found more REV than needed.
+    {
+      // Store found RAR or REV volume.
+      RecVolItem *Item=&RecItems[ItemPos];
+
+      if (Item->f!=nullptr)
       {
-        // Store found RAR or REV volume.
-        RecVolItem *Item=&RecItems[ItemPos];
-        Item->f=Vol;
-        Item->New=false;
-        Item->Name=fd.Name;
+        // Slot is already taken by another volume. Might happen if two
+        // REV files return the same RecNum.
+        delete Vol;
+        continue;
       }
+      if (RevFile)
+        FoundRecVolumes++;
+      Item->f=Vol;
+      Item->New=false;
+      Item->Name=fd.Name;
+    }
   }
 
-  if (!Silent || FoundRecVolumes!=0)
+  if (!FromExtract || FoundRecVolumes!=0)
     uiMsg(UIMSG_RECVOLFOUND,FoundRecVolumes);
   if (FoundRecVolumes==0)
     return false;
@@ -252,7 +273,7 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
   for (uint I=0;I<TotalCount;I++)
   {
     RecVolItem *Item=&RecItems[I];
-    if (Item->f!=NULL)
+    if (Item->f!=nullptr)
     {
       uiMsg(UIMSG_STRING,Item->Name);
 
@@ -268,12 +289,12 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
         if (I>=DataCount)
         {
           Item->f->Close();
-          Item->f=NULL;
+          Item->f=nullptr;
           FoundRecVolumes--;
         }
       }
     }
-    if (I<DataCount && (Item->f==NULL || !Item->Valid))
+    if (I<DataCount && (Item->f==nullptr || !Item->Valid))
       MissingVolumes++;
   }
 
@@ -288,6 +309,13 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
   if (MissingVolumes>FoundRecVolumes)
   {
     uiMsg(UIERROR_RECVOLFOUND,FoundRecVolumes); // Intentionally not displayed in console mode.
+    uiMsg(UIERROR_RECVOLCANNOTFIX);
+    return false;
+  }
+
+  if (FromExtract && (DataCount>4096 || MissingVolumes>1024))
+  {
+    uiMsg(UIERROR_RECVOLEXTRLIMIT,ArcName);
     uiMsg(UIERROR_RECVOLCANNOTFIX);
     return false;
   }
@@ -315,7 +343,8 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
       Item->f=NULL;
     }
 
-    if ((Item->New=(Item->f==NULL))==true)
+    Item->New=(Item->f==nullptr);
+    if (Item->New)
     {
       Item->Name=FirstVolName;
       uiMsg(UIMSG_CREATING,Item->Name);
@@ -328,7 +357,7 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
           ErrHandler.CreateErrorMsg(Item->Name);
         ErrHandler.Exit(UserReject ? RARX_USERBREAK:RARX_CREATE);
       }
-      NewVol->Prealloc(Item->FileSize);
+      NewVol->Prealloc(Min(Item->FileSize,FirstVolSize));
       Item->f=NewVol;
     }
     NextVolumeName(FirstVolName,false);
@@ -346,29 +375,25 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
   ValidFlags=new bool[TotalCount];
   for (uint I=0;I<TotalCount;I++)
   {
-    ValidFlags[I]=RecItems[I].f!=NULL && !RecItems[I].New;
+    ValidFlags[I]=RecItems[I].f!=nullptr && !RecItems[I].New;
     if (I<DataCount && !ValidFlags[I])
       MissingVolumes++;
   }
+  // We already checked it previously. Re-calculating MissingVolumes just above
+  // and re-checking it here is likely to be excessive. Still keep it here
+  // for extra safety and in case earlier code will be changed.
+  if (MissingVolumes>FoundRecVolumes)
+    return false;
 
   // Size of per file buffer.
   RecBufferSize=TotalBufferSize/MissingVolumes;
-  if ((RecBufferSize&1)==1) // Must be even for our RS16 codec.
-    RecBufferSize--;
-#ifdef USE_SSE
-  RecBufferSize&=~(SSE_ALIGNMENT-1); // Align for SSE.
-#endif
+  RecBufferSize&=~(RS16_ALIGNMENT-1); // Align properly.
 
-  RSCoder16 RS;
-  if (!RS.Init(DataCount,RecCount,ValidFlags))
-  {
-    uiMsg(UIERROR_OPFAILED);
-    delete[] ValidFlags;
-    return false; // Should not happen, we check parameter validity above.
-  }
+  delete[] SharedMX;
+  SharedMX = nullptr;
 
-  RealReadBuffer=new byte[RecBufferSize+SSE_ALIGNMENT];
-  byte *ReadBuf=(byte *)ALIGN_VALUE(RealReadBuffer,SSE_ALIGNMENT);
+  RealReadBuffer=new byte[RecBufferSize+RS16_ALIGNMENT];
+  byte *ReadBuf=(byte *)ALIGN_VALUE(RealReadBuffer,RS16_ALIGNMENT);
 
   while (true)
   {
@@ -380,8 +405,21 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
       uint VolNum=I;
       if (!ValidFlags[I]) // If next RAR volume is missing or invalid.
       {
-        while (!ValidFlags[J]) // Find next valid REV volume.
+        // We ensured MissingVolumes<=FoundRecVolumes above, so we do not
+        // really need to check that J<TotalCount here. There can't be more
+        // invalid or missing RAR volumes than we have valid REV volumes
+        // in ValidFlags[DataCount...TotalCount]. Still we keep this check
+        // for extra safety.
+        while (J<TotalCount && !ValidFlags[J]) // Find next valid REV volume.
           J++;
+        if (J==TotalCount)
+        {
+          // Nothing found. Must never happen taking into account preceding
+          // checks. Just for extra safety.
+          uiMsg(UIERROR_RECVOLCANNOTFIX);
+          return false;
+        }
+
         VolNum=J++; // Use next valid REV volume data instead of RAR.
       }
       RecVolItem *Item=&RecItems[VolNum];
@@ -398,7 +436,14 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
       // We can have volumes of different size. Let's use data chunk
       // for largest volume size.
       uint DataToProcess=(uint)Min(RecBufferSize,MaxVolSize-ProcessedSize);
-      ProcessRS(Cmd,I,B,DataToProcess,false);
+      if (!ProcessRS(Cmd,I,B,DataToProcess,false))
+      {
+        // RSCoder16 failed to init. Must not happen, we check parameters
+        // validity earlier.
+        uiMsg(UIERROR_OPFAILED);
+        delete[] ValidFlags;
+        return false;
+      }
     }
     if (MaxRead==0)
       break;
@@ -429,7 +474,7 @@ bool RecVolumes5::Restore(CommandData *Cmd,const std::wstring &Name,bool Silent)
 #if !defined(SILENT)
   if (!Cmd->DisablePercentage)
     mprintf(L"\b\b\b\b100%%");
-  if (!Silent && !Cmd->DisableDone)
+  if (!FromExtract && !Cmd->DisableDone)
     mprintf(St(MDone));
 #endif
   return true;
@@ -460,11 +505,22 @@ uint RecVolumes5::ReadHeader(File *RecFile,bool FirstRev)
 
   if (Raw.Get1()!=1) // Version check.
     return 0;
-  DataCount=Raw.Get2();
-  RecCount=Raw.Get2();
+
+  uint CurDataCount=Raw.Get2();
+  uint CurRecCount=Raw.Get2();
+  if (!FirstRev && (CurDataCount!=DataCount || CurRecCount!=RecCount))
+    return 0;
+
+  DataCount=CurDataCount;
+  RecCount=CurRecCount;
   TotalCount=DataCount+RecCount;
-  uint RecNum=Raw.Get2(); // Number of recovery volume.
-  if (RecNum>=TotalCount || TotalCount>MaxVolumes)
+
+  // Number of recovery volume. Must be from DataCount to TotalCount-1.
+  uint RecNum=Raw.Get2();
+
+  // Ensure RecNum isn't less than DataCount, so .rev volumes don't overwrite
+  // .rar volume entries.
+  if (RecNum<DataCount || RecNum>=TotalCount || TotalCount>MaxVolumes)
     return 0;
   uint RevCRC=Raw.Get4(); // CRC of current REV volume.
 
@@ -519,7 +575,7 @@ void RecVolumes5::Test(CommandData *Cmd,const std::wstring &Name)
 
     if (Valid)
     {
-      mprintf(L"%s%s ",L"\b\b\b\b\b ",St(MOk));
+      mprintf(L"\b\b\b\b\b %s ",St(MOk));
     }
     else
     {

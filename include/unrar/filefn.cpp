@@ -113,7 +113,11 @@ void SetDirTime(const std::wstring &Name,RarTime *ftm,RarTime *ftc,RarTime *fta)
   }
 
   if (hFile==INVALID_HANDLE_VALUE)
+  {
+    if (ResetAttr)
+      SetFileAttr(Name,DirAttr);
     return;
+  }
   FILETIME fm,fc,fa;
   if (sm)
     ftm->GetWinFT(&fm);
@@ -201,10 +205,15 @@ bool FileExist(const std::wstring &Name)
   return false;	// OPENMPT ADDITION
 #ifdef _WIN_ALL
   return GetFileAttr(Name)!=0xffffffff;
-#elif defined(ENABLE_ACCESS)
+#elif defined(_UNIX)
   std::string NameA;
   WideToChar(Name,NameA);
-  return access(NameA.c_str(),0)==0;
+  
+  struct stat st;
+  // Use lstat instead of stat to check existence of link itself instead of
+  // its target. So the overwrite function in Unix can properly detect
+  // and remove a symlink.
+  return lstat(NameA.c_str(),&st)==0;
 #else
   FindData FD;
   return FindFile::FastFind(Name,&FD);
@@ -282,7 +291,10 @@ void PrepareToDelete(const std::wstring &Name)
 #ifdef _UNIX
   std::string NameA;
   WideToChar(Name,NameA);
-  chmod(NameA.c_str(),S_IRUSR|S_IWUSR|S_IXUSR);
+  struct stat st;
+  // chmod() follows symlinks, do not change the link target attributes.
+  if (lstat(NameA.c_str(),&st)==0 && !S_ISLNK(st.st_mode))
+    chmod(NameA.c_str(),S_IRUSR|S_IWUSR|S_IXUSR);
 #endif
 }
 
@@ -303,7 +315,7 @@ uint GetFileAttr(const std::wstring &Name)
   std::string NameA;
   WideToChar(Name,NameA);
   struct stat st;
-  if (stat(NameA.c_str(),&st)!=0)
+  if (lstat(NameA.c_str(),&st)!=0)
     return 0;
   return st.st_mode;
 #endif
@@ -521,6 +533,19 @@ bool DelDir(const std::wstring &Name)
 
 
 #if defined(_WIN_ALL) && !defined(SFX_MODULE)
+bool RecycleFile(std::wstring &Name)
+{
+  Name.push_back(L'\0'); // SHFileOperation expects the name to end with \0\0.
+  SHFILEOPSTRUCT fop{};
+  fop.wFunc=FO_DELETE;
+  fop.fFlags=FOF_NOCONFIRMATION|FOF_SILENT|FOF_ALLOWUNDO;
+  fop.pFrom=Name.c_str();
+  return SHFileOperation(&fop)==0;
+}
+#endif
+
+
+#if defined(_WIN_ALL) && !defined(SFX_MODULE)
 bool SetFileCompression(const std::wstring &Name,bool State)
 {
   return true;	// OPENMPT ADDITION
@@ -593,51 +618,47 @@ bool LinksToDirs(const std::wstring &SrcName,const std::wstring &SkipPart,std::w
   // related safety checks redundant, but for now we prefer to keep them too.
   //
   // 2022.12.01: the performance impact is minimized after adding the check
-  // against the previous path and enabling this verification only after
-  // extracting a symlink with ".." in target. So we enabled it for Windows
-  // as well for extra safety.
+  // against the previous path. So we enabled it for Windows as well for extra
+  // safety.
 //#ifdef _UNIX
-  std::wstring Path=SrcName;
-
   size_t SkipLength=SkipPart.size();
 
-  if (SkipLength>0 && !starts_with(Path,SkipPart))
+  if (SkipLength>0 && !starts_with(SrcName,SkipPart))
     SkipLength=0; // Parameter validation, not really needed now.
 
   // Do not check parts already checked in previous path to improve performance.
-  for (size_t I=0;I<Path.size() && I<LastChecked.size() && Path[I]==LastChecked[I];I++)
-    if (IsPathDiv(Path[I]) && I>SkipLength)
+  for (size_t I=0;I<SrcName.size() && I<LastChecked.size() && SrcName[I]==LastChecked[I];I++)
+    if (IsPathDiv(SrcName[I]) && I>SkipLength)
       SkipLength=I;
 
   // Avoid converting symlinks in destination path part specified by user.
-  while (SkipLength<Path.size() && IsPathDiv(Path[SkipLength]))
+  while (SkipLength<SrcName.size() && IsPathDiv(SrcName[SkipLength]))
     SkipLength++;
 
-  if (Path.size()>0)
-    for (size_t I=Path.size()-1;I>SkipLength;I--)
-      if (IsPathDiv(Path[I]))
+  for (size_t I=SkipLength+1;I<SrcName.size();I++)
+    if (IsPathDiv(SrcName[I]))
+    {
+      std::wstring Path=SrcName.substr(0,I);
+      FindData FD;
+      if (FindFile::FastFind(Path,&FD,true) && FD.IsLink)
       {
-        Path.erase(I);
-        FindData FD;
-        if (FindFile::FastFind(Path,&FD,true) && FD.IsLink)
-        {
 #ifdef _WIN_ALL
-          // Normally Windows symlinks to directory look like a directory
-          // and are deleted with DelDir(). It is possible to create
-          // a file-like symlink pointing at directory, which can be deleted
-          // only with  && DelFile, but such symlink isn't really functional.
-          // Here we prefer to fail deleting such symlink and skip extracting
-          // a file.
-          if (!DelDir(Path))
+        // Normally Windows symlinks to directory look like a directory
+        // and are deleted with DelDir(). It is possible to create
+        // a file-like symlink pointing at directory, which can be deleted
+        // only with  && DelFile, but such symlink isn't really functional.
+        // Here we prefer to fail deleting such symlink and skip extracting
+        // a file.
+        if (!DelDir(Path))
 #else
-          if (!DelFile(Path))
+        if (!DelFile(Path))
 #endif
-          {
-            ErrHandler.CreateErrorMsg(SrcName); // Extraction command will skip this file or directory.
-            return false; // Couldn't delete the symlink to replace it with directory.
-          }
+        {
+          ErrHandler.CreateErrorMsg(SrcName); // Extraction command will skip this file or directory.
+          return false; // Couldn't delete the symlink to replace it with directory.
         }
       }
+    }
   LastChecked=SrcName;
 //#endif
   return true;

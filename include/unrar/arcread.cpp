@@ -32,7 +32,7 @@ size_t Archive::ReadHeader()
   // It is important to check ReadSize>0 here, because it is normal
   // for RAR2 and RAR3 archives without end of archive block to have
   // NextBlockPos==CurBlockPos after the end of archive has reached.
-  if (ReadSize>0 && NextBlockPos<=CurBlockPos)
+  if (!SanitizeHeader() || ReadSize>0 && NextBlockPos<=CurBlockPos)
   {
     BrokenHeaderMsg();
     ReadSize=0;
@@ -41,7 +41,26 @@ size_t Archive::ReadHeader()
   if (ReadSize==0)
     CurHeaderType=HEAD_UNKNOWN;
 
+  if (Cmd!=nullptr) // Check for excessively slow processing.
+    CheckRuntime(Cmd->StartRuntime,Cmd->MaxRuntime,FileName);
+
   return ReadSize;
+}
+
+
+bool Archive::SanitizeHeader()
+{
+  if (CurHeaderType==HEAD_FILE || CurHeaderType==HEAD_SERVICE)
+  {
+    FileHeader *hd=CurHeaderType==HEAD_FILE ? &FileHead:&SubHead;
+    if (hd->PackSize<0 || hd->UnpSize<0)
+    {
+      hd->PackSize=hd->UnpSize=0;
+      BrokenHeaderMsg();
+      return false; // Stop further archive processing.
+    }
+  }
+  return true;
 }
 
 
@@ -340,7 +359,8 @@ size_t Archive::ReadHeader15()
 
         size_t ReadNameSize=Min(NameSize,MAXPATHSIZE);
         std::string FileName(ReadNameSize,0);
-        Raw.GetB((byte *)&FileName[0],ReadNameSize);
+        if (ReadNameSize>0) // Can't refer to str[0] below if str.size()==0.
+          Raw.GetB((byte *)&FileName[0],ReadNameSize);
 
         if (FileBlock)
         {
@@ -673,7 +693,12 @@ size_t Archive::ReadHeader50()
 
   uint HeaderCRC=Raw.GetCRC50();
 
-  ShortBlock.HeaderType=(HEADER_TYPE)Raw.GetV();
+  uint64 HeaderType=Raw.GetV();
+  // Adjust values larger than maximum enum type, because they might not be
+  // able to fit to udnerlying enum data type and storing them is undefined
+  // behavior in C++.
+  ShortBlock.HeaderType=Min((HEADER_TYPE)HeaderType,HEAD_UNKNOWN);
+
   ShortBlock.Flags=(uint)Raw.GetV();
   ShortBlock.SkipIfUnknown=(ShortBlock.Flags & HFL_SKIPIFUNKNOWN)!=0;
   ShortBlock.HeadSize=HeaderSize;
@@ -815,6 +840,9 @@ size_t Archive::ReadHeader50()
         hd->UnpSize=Raw.GetV();
 
         hd->UnknownUnpSize=(hd->FileFlags & FHFL_UNPUNKNOWN)!=0;
+        // We use this size in ComprDataIO::SetUnpackedSizeToWrite().
+        // So if size is unknown, such as in stdin volumes, set it larger
+        // than any real file size to write all available data.
         if (hd->UnknownUnpSize)
           hd->UnpSize=INT64NDF;
 
@@ -884,7 +912,8 @@ size_t Archive::ReadHeader50()
 
         size_t ReadNameSize=Min(NameSize,MAXPATHSIZE);
         std::string FileName(ReadNameSize,0);
-        Raw.GetB((byte *)&FileName[0],ReadNameSize);
+        if (ReadNameSize>0) // Can't refer to str[0] below if str.size()==0.
+          Raw.GetB((byte *)&FileName[0],ReadNameSize);
 
         UtfToWide(FileName.data(),hd->FileName);
 
@@ -1171,14 +1200,15 @@ void Archive::ProcessExtra50(RawRead *Raw,size_t ExtraSize,const BaseBlock *bb)
           break;
         case FHEXTRA_REDIR:
           {
-            FILE_SYSTEM_REDIRECT RedirType=(FILE_SYSTEM_REDIRECT)Raw->GetV();
+            uint64 RedirType=Raw->GetV();
             uint Flags=(uint)Raw->GetV();
             size_t NameSize=(size_t)Raw->GetV();
 
             if (NameSize>0 && NameSize<MAXPATHSIZE)
             {
               std::string UtfName(NameSize,0);
-              hd->RedirType=RedirType;
+              hd->RedirType=RedirType<FSREDIR_UNKNOWN ?
+                (FILE_SYSTEM_REDIRECT)RedirType:FSREDIR_UNKNOWN;
               hd->DirTarget=(Flags & FHEXTRA_REDIR_DIR)!=0;
               Raw->GetB(&UtfName[0],NameSize);
               UtfToWide(&UtfName[0],hd->RedirName);
@@ -1349,81 +1379,8 @@ bool Archive::IsArcDir()
 }
 
 
-void Archive::ConvertAttributes()
-{
-#ifdef _WIN_ALL
-  if (FileHead.HSType!=HSYS_WINDOWS)
-    FileHead.FileAttr=FileHead.Dir ? 0x10 : 0x20;
-#endif
-#ifdef _UNIX
-  // umask defines which permission bits must not be set by default
-  // when creating a file or directory. The typical default value
-  // for the process umask is S_IWGRP | S_IWOTH (octal 022),
-  // resulting in 0644 mode for new files.
-  // Normally umask is applied automatically when creating a file,
-  // but we set attributes with chmod later, so we need to calculate
-  // resulting attributes here. We do it only for non-Unix archives.
-  // We restore native Unix attributes as is, because it can be backup.
-  static mode_t mask = (mode_t) -1;
-
-  if (mask == (mode_t) -1)
-  {
-    // umask call returns the current umask value. Argument (022) is not
-    // really important here.
-    mask = umask(022);
-
-    // Restore the original umask value, which was changed to 022 above.
-    umask(mask);
-  }
-
-  switch(FileHead.HSType)
-  {
-    case HSYS_WINDOWS:
-      {
-        // Mapping MSDOS, OS/2 and Windows file attributes to Unix.
-
-        if (FileHead.FileAttr & 0x10) // FILE_ATTRIBUTE_DIRECTORY
-        {
-          // For directories we use 0777 mask.
-          FileHead.FileAttr=0777 & ~mask;
-        }
-        else
-          if (FileHead.FileAttr & 1)  // FILE_ATTRIBUTE_READONLY
-          {
-            // For read only files we use 0444 mask with 'w' bits turned off.
-            FileHead.FileAttr=0444 & ~mask;
-          }
-          else
-          {
-            // umask does not set +x for regular files, so we use 0666
-            // instead of 0777 as for directories.
-            FileHead.FileAttr=0666 & ~mask;
-          }
-      }
-      break;
-    case HSYS_UNIX:
-      break;
-    default:
-      if (FileHead.Dir)
-        FileHead.FileAttr=0x41ff & ~mask;
-      else
-        FileHead.FileAttr=0x81b6 & ~mask;
-      break;
-  }
-#endif
-}
-
-
 void Archive::ConvertFileHeader(FileHeader *hd)
 {
-/*
-  if (hd->HSType==HSYS_UNKNOWN)
-    if (hd->Dir)
-      hd->FileAttr=0x10;
-    else
-      hd->FileAttr=0x20;
-*/
-
 #ifdef _WIN_ALL
   if (hd->HSType==HSYS_UNIX) // Convert Unix, OS X and Android decomposed chracters to Windows precomposed.
     ConvertToPrecomposed(hd->FileName);
@@ -1518,7 +1475,7 @@ bool Archive::ReadSubData(std::vector<byte> *UnpData,File *DestFile,bool TestMod
     else
     {
       UnpData->resize((size_t)SubHead.UnpSize);
-      SubDataIO.SetUnpackToMemory(&(*UnpData)[0],(uint)SubHead.UnpSize);
+      SubDataIO.SetUnpackToMemory(UnpData->data(),(uint)SubHead.UnpSize);
     }
   }
   if (SubHead.Encrypted)
@@ -1530,18 +1487,25 @@ bool Archive::ReadSubData(std::vector<byte> *UnpData,File *DestFile,bool TestMod
       return false;
   SubDataIO.UnpHash.Init(SubHead.FileHash.Type,1);
   SubDataIO.SetPackedSizeToRead(SubHead.PackSize);
+  SubDataIO.SetUnpackedSizeToWrite(SubHead.UnpSize);
+
+  // We would need to either reuse extraction DataIO or set
+  // SubDataIO.TotalArcSize to display progress.
   SubDataIO.EnableShowProgress(false);
+
   SubDataIO.SetFiles(this,DestFile);
   SubDataIO.SetTestMode(TestMode);
   SubDataIO.UnpVolume=SubHead.SplitAfter;
   SubDataIO.SetSubHeader(&SubHead,NULL);
   Unpack.SetDestSize(SubHead.UnpSize);
+
+  bool UnpSuccess=true;
   if (SubHead.Method==0)
     CmdExtract::UnstoreFile(SubDataIO,SubHead.UnpSize);
   else
-    Unpack.DoUnpack(SubHead.UnpVer,false);
+    UnpSuccess=Unpack.DoUnpack(SubHead.UnpVer,false);
 
-  if (!SubDataIO.UnpHash.Cmp(&SubHead.FileHash,SubHead.UseHashKey ? SubHead.HashKey:NULL))
+  if (!UnpSuccess || !SubDataIO.UnpHash.Cmp(&SubHead.FileHash,SubHead.UseHashKey ? SubHead.HashKey:NULL))
   {
     uiMsg(UIERROR_SUBHEADERDATABROKEN,FileName,SubHead.FileName);
     ErrHandler.SetErrorCode(RARX_CRC);

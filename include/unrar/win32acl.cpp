@@ -9,7 +9,8 @@ void ExtractACL20(Archive &Arc,const std::wstring &FileName)
 {
   SetACLPrivileges();
 
-  if (Arc.BrokenHeader)
+  constexpr size_t MAX_ACL_SIZE = 0x100000;
+  if (Arc.BrokenHeader || Arc.EAHead.UnpSize>MAX_ACL_SIZE)
   {
     uiMsg(UIERROR_ACLBROKEN,Arc.FileName,FileName);
     ErrHandler.SetErrorCode(RARX_CRC);
@@ -30,13 +31,14 @@ void ExtractACL20(Archive &Arc,const std::wstring &FileName)
   std::vector<byte> UnpData(Arc.EAHead.UnpSize);
   DataIO.SetUnpackToMemory(&UnpData[0],Arc.EAHead.UnpSize);
   DataIO.SetPackedSizeToRead(Arc.EAHead.DataSize);
+  DataIO.SetUnpackedSizeToWrite(Arc.EAHead.UnpSize);
   DataIO.EnableShowProgress(false);
   DataIO.SetFiles(&Arc,NULL);
   DataIO.UnpHash.Init(HASH_CRC32,1);
   Unpack.SetDestSize(Arc.EAHead.UnpSize);
-  Unpack.DoUnpack(Arc.EAHead.UnpVer,false);
+  bool UnpSuccess=Unpack.DoUnpack(Arc.EAHead.UnpVer,false);
 
-  if (Arc.EAHead.EACRC!=DataIO.UnpHash.GetCRC32())
+  if (!UnpSuccess || Arc.EAHead.EACRC!=DataIO.UnpHash.GetCRC32())
   {
     uiMsg(UIERROR_ACLBROKEN,Arc.FileName,FileName);
     ErrHandler.SetErrorCode(RARX_CRC);

@@ -119,6 +119,9 @@ void CmdExtract::DoExtract()
 
 void CmdExtract::ExtractArchiveInit(Archive &Arc)
 {
+  // We do not set the test mode it for 'P' command here, because 'P' needs
+  // to perform the actual file write to stdout and test mode prevents
+  // file write.
   if (Cmd->Command[0]=='T' || Cmd->Command[0]=='I')
     Cmd->Test=true;
 
@@ -159,7 +162,7 @@ EXTRACT_ARC_CODE CmdExtract::ExtractArchive()
   {
     Arc.SetHandleType(FILE_HANDLESTD);
 #ifdef USE_QOPEN
-    Arc.SetProhibitQOpen(true);
+    Arc.SetProhibitQOpen(true); // Can't seek to QO record in stdin mode.
 #endif
   }
   else
@@ -211,6 +214,10 @@ EXTRACT_ARC_CODE CmdExtract::ExtractArchive()
 
   if (Arc.FailedHeaderDecryption) // Bad archive password.
     return EXTRACT_ARC_NEXT;
+
+#if !defined(SFX_MODULE) && !defined(RARDLL)
+   bool FirstVolume=Arc.FirstVolume; // It can be changed while extracting, so preserve iot here for later checks.
+#endif
 
 #ifndef SFX_MODULE
   if (Arc.Volume && !Arc.FirstVolume && !UseExactVolName)
@@ -318,10 +325,70 @@ EXTRACT_ARC_CODE CmdExtract::ExtractArchive()
 #if !defined(SFX_MODULE) && !defined(RARDLL)
   if (Cmd->Test && Arc.Volume)
     RecVolumesTest(Cmd,&Arc,ArcName);
+
+  // Delete archive if exit code is 0 and it is either a single archive
+  // or extraction started from first volume.
+  if (Cmd->DeleteArchive && !Cmd->Test && Cmd->Command[0]!='P' &&
+      ErrHandler.GetErrorCode()==RARX_SUCCESS && (!Arc.Volume || FirstVolume))
+    DeleteArchive(Arc,ArcName);
 #endif
 
   return EXTRACT_ARC_NEXT;
 }
+
+
+#if !defined(SFX_MODULE) && !defined(RARDLL)
+void CmdExtract::DeleteArchive(Archive &Arc,const std::wstring &ArcName)
+{
+  Arc.Close();
+
+  bool DelSuccess=false;
+
+  std::wstring NextName=ArcName; // Use ArcName, because Arc.FileName can refer to non-first volume.
+  while (true) // First archive must exist, so we do not call FileExist(NextName) here.
+  {
+#ifdef _WIN_ALL
+    if (Cmd->DeleteToRecycleBin)
+      DelSuccess=RecycleFile(NextName);
+    else
+      DelSuccess=DelFile(NextName);
+#else
+    DelSuccess=DelFile(NextName);
+#endif
+    uiMsg(UIEVENT_DELADDEDFILE,NextName,(int)DelSuccess,0);
+    if (!DelSuccess || !Arc.Volume)
+      break;
+    NextVolumeName(NextName,!Arc.NewNumbering);
+    if (!FileExist(NextName))
+      break;
+  }
+  if (DelSuccess && Arc.Volume)
+  {
+    // Delete recovery volumes. RAR5 uses the width of name numeric field
+    // in REV same as in RAR, so it is enough to set .rev extension to get
+    // teh first REV name.
+    NextName=ArcName;
+    SetExt(NextName,L"rev");
+    while (FileExist(NextName)) // It is ok for REV to be missing, check here.
+    {
+#ifdef _WIN_ALL
+      if (Cmd->DeleteToRecycleBin)
+        DelSuccess=RecycleFile(NextName);
+      else
+        DelSuccess=DelFile(NextName);
+#else
+      DelSuccess=DelFile(NextName);
+#endif
+      uiMsg(UIEVENT_DELADDEDFILE,NextName,(int)DelSuccess,0);
+      if (!DelSuccess)
+        break;
+      NextVolumeName(NextName,!Arc.NewNumbering);
+    }
+  }
+  if (!DelSuccess)
+    ErrHandler.SetErrorCode(RARX_DELETE);
+}
+#endif
 
 
 bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
@@ -385,16 +452,18 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
 
   // We can get negative sizes in corrupt archive and it is unacceptable
   // for size comparisons in ComprDataIO::UnpRead, where we cast sizes
-  // to size_t and can exceed another read or available size. We could fix it
-  // when reading an archive. But we prefer to do it here, because this
-  // function is called directly in unrar.dll, so we fix bad parameters
-  // passed to dll. Also we want to see real negative sizes in the listing
-  // of corrupt archive. To prevent the uninitialized data access, perform
-  // these checks after rejecting zero length and non-file headers above.
+  // to size_t and can exceed another read or available size. We check it
+  // both here and when reading headers, because this function is called
+  // directly in unrar.dll, so we fix bad parameters passed to DLL.
+  // To prevent the uninitialized data access, perform/ these checks after
+  // rejecting zero length and non-file headers above.
+  Arc.SanitizeHeader();
+/*  
   if (Arc.FileHead.PackSize<0)
     Arc.FileHead.PackSize=0;
   if (Arc.FileHead.UnpSize<0)
     Arc.FileHead.UnpSize=0;
+*/
 
   // This check duplicates Analyze.EndPos and Analyze.EndName
   // in all cases except volumes on removable media.
@@ -418,7 +487,7 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
   if (MatchFound && !EqualNames)
     AllMatchesExact=false;
 
-  Arc.ConvertAttributes();
+//  Arc.ConvertAttributes();
 
 #if !defined(SFX_MODULE) && !defined(RARDLL)
   if (Arc.FileHead.SplitBefore && FirstFile && !UseExactVolName)
@@ -802,6 +871,7 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
       DataIO.UnpHash.Init(Arc.FileHead.FileHash.Type,Cmd->Threads);
       DataIO.PackedDataHash.Init(Arc.FileHead.FileHash.Type,Cmd->Threads);
       DataIO.SetPackedSizeToRead(Arc.FileHead.PackSize);
+      DataIO.SetUnpackedSizeToWrite(Arc.FileHead.UnpSize);
       DataIO.SetFiles(&Arc,&CurFile);
       DataIO.SetTestMode(TestMode);
       DataIO.SetSkipUnpCRC(SkipSolid);
@@ -854,19 +924,55 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
 
           std::wstring NameExisting;
           ExtrPrepareName(Arc,RedirName,NameExisting);
-          if (FileCreateMode && !NameExisting.empty()) // *NameExisting can be empty in case of excessive -ap switch.
-            if (Type==FSREDIR_HARDLINK)
-              LinkSuccess=ExtractHardlink(Cmd,DestFileName,NameExisting);
+
+          // *NameExisting can be empty in case of excessive -ap switch.
+          // LinksToDirs() removes a possible pre-existing symlink in target
+          // path to prevent the following: suppose there is the pre-existing
+          // "dir -> d:\dir" symlink and d:\dir\fname file, we unpack the hard
+          // link "fname -> dir\file.ext", then unpack the usual file "fname",
+          // we'll overwrite d:\dir\fname outside of destination. But RAR
+          // will not create "dir -> d:\dir" symlink without -ola switch and if
+          // attacker can create it, they can also simply remove d:\dir\fname.
+          // So this check seems to be excessive, but we keep it just in case.
+          // LinksToDirs() just removes a symlink, but doesn't replace it
+          // with folder. Unlike usual files, hard link target will not
+          // re-create these missing folders, so extraction of hard link
+          // with symlinks in path just fails, because its target is missing.
+          if (FileCreateMode && !NameExisting.empty() && (Cmd->AbsoluteLinks ||
+              LinksToDirs(NameExisting,Cmd->ExtrPath,LastCheckedSymlink)))
+          {
+            FindData FD;
+            if (!Cmd->AbsoluteLinks && FindFile::FastFind(NameExisting,&FD,true) && FD.IsLink)
+            {
+              const wchar *LinkType=Type==FSREDIR_HARDLINK ?
+                L"hardlink->symlink: " : L"reference->symlink: ";
+                
+              uiMsg(UIERROR_SKIPUNSAFELINK,LinkType+DestFileName,NameExisting);
+            }
             else
-              LinkSuccess=ExtractFileCopy(CurFile,Arc.FileName,RedirName,DestFileName,NameExisting,Arc.FileHead.UnpSize);
+              if (Type==FSREDIR_HARDLINK)
+                LinkSuccess=ExtractHardlink(Cmd,DestFileName,NameExisting);
+              else
+                LinkSuccess=ExtractFileCopy(CurFile,Arc.FileName,RedirName,DestFileName,NameExisting,Arc.FileHead.UnpSize);
+          }
         }
         else
           if (Type==FSREDIR_UNIXSYMLINK || Type==FSREDIR_WINSYMLINK || Type==FSREDIR_JUNCTION)
           {
             if (FileCreateMode)
             {
+              std::wstring RedirName=Arc.FileHead.RedirName;
+
+#ifdef _WIN_ALL
+              // If we applied MakeNameCompatible() to a file or directory
+              // targeted by symlink, we need to adjust the symlink target
+              // accordingly, so it points at modified name.
+              if (!Cmd->AllowIncompatNames)
+                MakeNameCompatible(RedirName);
+#endif
+
               bool UpLink;
-              LinkSuccess=ExtractSymlink(Cmd,DataIO,Arc,DestFileName,UpLink);
+              LinkSuccess=ExtractSymlink(Cmd,DataIO,Arc,DestFileName,RedirName,UpLink);
 
               ConvertSymlinkPaths|=LinkSuccess && UpLink;
 
@@ -906,6 +1012,8 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
             UnstoreFile(DataIO,Arc.FileHead.UnpSize);
           else
           {
+            CheckAllocate(Arc.FileHead.WinSize,Cmd->MaxAllocate,Arc.FileName);
+
             try
             {
               Unp->Init(Arc.FileHead.WinSize,Arc.FileHead.Solid);
@@ -918,13 +1026,21 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
             }
 
             Unp->SetDestSize(Arc.FileHead.UnpSize);
+            bool UnpSuccess;
 #ifndef SFX_MODULE
             // RAR 1.3 - 1.5 archives do not set per file solid flag.
             if (Arc.Format!=RARFMT50 && Arc.FileHead.UnpVer<=15)
-              Unp->DoUnpack(15,FileCount>1 && Arc.Solid);
+              UnpSuccess=Unp->DoUnpack(15,FileCount>1 && Arc.Solid);
             else
 #endif
-              Unp->DoUnpack(Arc.FileHead.UnpVer,Arc.FileHead.Solid);
+              UnpSuccess=Unp->DoUnpack(Arc.FileHead.UnpVer,Arc.FileHead.Solid);
+            if (!UnpSuccess)
+            {
+              ErrHandler.ArcBrokenMsg(Arc.FileName);
+              // We didn't unpack anything and do not want to display "OK"
+              // if checksum accidentally matches, if stored CRC is 0.
+              ShowChecksum=false;
+            }
           }
 
       Arc.SeekToNext();
@@ -955,8 +1071,11 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
         if (ValidCRC)
         {
           if (Command!='P' && Command!='I' && !Cmd->DisableNames)
-            mprintf(L"%s%s ",Cmd->DisablePercentage ? L" ":L"\b\b\b\b\b ",
-              Arc.FileHead.FileHash.Type==HASH_NONE ? L"  ?":St(MOk));
+          {
+            if (!Cmd->DisablePercentage)
+              mprintf(L"\b\b\b\b\b");
+            mprintf(L" %s ",Arc.FileHead.FileHash.Type==HASH_NONE ? L"  ?":St(MOk));
+          }
         }
         else
         {
@@ -1002,7 +1121,13 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
         // link, we can call PrepareToDelete(), which affects link target
         // attributes too. So we set link attributes to restore both target
         // and link attributes if PrepareToDelete() has changed them.
-        bool SetAttr=SetAll || Arc.FileHead.RedirType==FSREDIR_HARDLINK;
+        // We set file attributes only if archived OS is the same as current.
+        // Otherwise we resort to attributes assigned by default.
+        // Previously we tried to convert Windows attributes in Unix using
+        // umask(), but umasks() forces to temporarily set a new mask
+        // for process just to read the old one and this is not thread safe.
+        bool SetAttr=(SetAll || Arc.FileHead.RedirType==FSREDIR_HARDLINK) &&
+                     !Cmd->IgnoreGeneralAttr && Arc.FileHead.IsSameOS();
 
         // Call SetFileHeaderExtra to set Unix user and group for usual files,
         // references and symlinks. Unix symlink can have its own owner data.
@@ -1012,16 +1137,20 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
         // so we can set file attributes also for hard links, which do not
         // have the open CurFile. These strings are the same for other items.
 
+#ifdef PROPAGATE_MOTW
+        // Set MOTW for usual files, hard links, symlinks and references.
+        // It changes timestamp, so set MOTW before setting timestamp.
+        // Also set MOTW before setting file attributes, because read-only
+        // attribute can prevent setting MOTW.
+        Arc.Motw.CreateZoneIdStream(DestFileName,Cmd->MotwList);
+#endif
+
         if (SetTimeAndSize)
         {
           // We could preallocate more space than really written to broken file
           // or file with crafted header.
           if (Preallocated>0 && (BrokenFile || DataIO.CurUnpWrite!=Preallocated))
             CurFile.Truncate();
-
-#ifdef PROPAGATE_MOTW
-          Arc.Motw.CreateZoneIdStream(DestFileName,Cmd->MotwList);
-#endif
 
           CurFile.SetOpenFileTime(
             Cmd->xmtime==EXTTIME_NONE ? NULL:&Arc.FileHead.mtime,
@@ -1040,11 +1169,16 @@ bool CmdExtract::ExtractCurrentFile(Archive &Arc,size_t HeaderSize,bool &Repeat)
         
         if (SetAttr)
         {
+          auto FileAttr=Arc.FileHead.FileAttr;
 #if defined(_WIN_ALL) && !defined(SFX_MODULE)
           if (Cmd->ClearArc)
-            Arc.FileHead.FileAttr&=~FILE_ATTRIBUTE_ARCHIVE;
+            FileAttr&=~FILE_ATTRIBUTE_ARCHIVE;
 #endif
-          if (!Cmd->IgnoreGeneralAttr && !SetFileAttr(DestFileName,Arc.FileHead.FileAttr))
+#ifdef _UNIX
+          if (geteuid()!=0) // Unless root.
+            FileAttr &= ~(S_ISUID|S_ISGID); // Strip SUID and SGID for standard users.
+#endif
+          if (!SetFileAttr(DestFileName,FileAttr))
           {
             uiMsg(UIERROR_FILEATTR,Arc.FileName,DestFileName);
             // Android cannot set file attributes and while UIERROR_FILEATTR
@@ -1111,6 +1245,14 @@ bool CmdExtract::ExtractFileCopy(File &New,const std::wstring &ArcName,const std
         // it is faster to move the file instead of copying and deleting it.
         bool RefMove=RefList[I].RefCount-- == 1;
         TmpExisting=RefList[I].TmpName;
+
+        FindData FD;
+        if (!Cmd->AbsoluteLinks && FindFile::FastFind(TmpExisting,&FD,true) && FD.IsLink)
+        {
+          uiMsg(UIERROR_SKIPUNSAFELINK,L"reference->symlink: "+NameNew,RedirName);
+          return false;
+        }
+        
         if (RefMove) // Only one reference left for this temporary file.
         {
           New.Delete(); // Delete the previously opened destination file.
@@ -1231,6 +1373,11 @@ void CmdExtract::ExtrPrepareName(Archive &Arc,const std::wstring &ArcFileName,st
         RemoveNameFromPath(DestName);
         break;
     }
+    
+    std::wstring BaseName=PointToName(DestName);
+    if (BaseName==L"." || BaseName==L"..")
+      DestName+=L"_";
+
     AddEndSlash(DestName);
   }
 #endif
@@ -1267,7 +1414,7 @@ void CmdExtract::ExtrPrepareName(Archive &Arc,const std::wstring &ArcFileName,st
   {
     // We do not use a user specified destination path when extracting
     // absolute paths in -ep3 mode.
-    wchar DiskLetter=toupperw(CurName[0]);
+    wchar DiskLetter=etoupperw(CurName[0]);
     if (DiskLetter>='A' && DiskLetter<='Z' && CurName[1]=='_' && IsPathDiv(CurName[2]))
       DestName=CurName.substr(0,1) + L':' + CurName.substr(2);
     else
@@ -1342,7 +1489,7 @@ bool CmdExtract::ExtrGetPassword(Archive &Arc,const std::wstring &ArcFileName,Ra
     if (!GlobalPassword && !Arc.FileHead.Solid)
     {
       eprintf(St(MUseCurPsw),ArcFileName.c_str());
-      switch(Cmd->AllYes ? 1 : Ask(St(MYesNoAll)))
+      switch(Cmd->AllYes ? 1 : Ask({St(MReqYes),St(MReqNo),St(MReqAll)}))
       {
         case -1:
           ErrHandler.Exit(RARX_USERBREAK);
@@ -1395,23 +1542,44 @@ void CmdExtract::ExtrCreateDir(Archive &Arc,const std::wstring &ArcFileName)
     return;
   }
 
-  MKDIR_CODE MDCode=MakeDir(DestFileName,!Cmd->IgnoreGeneralAttr,Arc.FileHead.FileAttr);
+  auto FileAttr=Arc.FileHead.FileAttr;
+#ifdef _UNIX
+  if (geteuid()!=0) // Unless root.
+    FileAttr &= ~S_ISUID; // Strip SUID and keep SGID for standard users.
+#endif
+
+  // We set directory attributes only if archived OS is the same as current.
+  // Otherwise we resort to attributes assigned by default.
+  // Previously we tried to convert Windows attributes in Unix using
+  // umask(), but umasks() forces to temporarily set a new mask
+  // for process just to read the old one and this is not thread safe.
+  bool SetAttr=!Cmd->IgnoreGeneralAttr && Arc.FileHead.IsSameOS();
+  
+  MKDIR_CODE MDCode=MakeDir(DestFileName,SetAttr,FileAttr);
   bool DirExist=false;
   if (MDCode!=MKDIR_SUCCESS)
   {
-    DirExist=FileExist(DestFileName);
-    if (DirExist && !IsDir(GetFileAttr(DestFileName)))
+    FindData FD;
+    DirExist=FindFile::FastFind(DestFileName,&FD,true);
+
+    if (DirExist && (!FD.IsDir || FD.IsLink))
     {
       // File with name same as this directory exists. Propose user
-      // to overwrite it.
+      // to overwrite it. Also propose to overwrite preexisting directory
+      // links, so we do not set time and attributes to their targets,
+      // which can be outside of extraction destination path.
       bool UserReject;
-      FileCreate(Cmd,NULL,DestFileName,&UserReject,Arc.FileHead.UnpSize,&Arc.FileHead.mtime);
+      FileCreate(Cmd,nullptr,DestFileName,&UserReject,Arc.FileHead.UnpSize,&Arc.FileHead.mtime,FILECR_FOLDER);
+      if (UserReject)
+        return;
+      if (FD.IsDir && FD.IsLink)
+        DelDir(DestFileName); // For links to dirs. FileCreate() can't delete them.
       DirExist=false;
     }
     if (!DirExist)
     {
       CreatePath(DestFileName,true,Cmd->DisableNames);
-      MDCode=MakeDir(DestFileName,!Cmd->IgnoreGeneralAttr,Arc.FileHead.FileAttr);
+      MDCode=MakeDir(DestFileName,SetAttr,FileAttr);
       if (MDCode!=MKDIR_SUCCESS && !IsNameUsable(DestFileName))
       {
         uiMsg(UIMSG_CORRECTINGNAME,Arc.FileName);
@@ -1425,7 +1593,7 @@ void CmdExtract::ExtrCreateDir(Archive &Arc,const std::wstring &ArcFileName)
             LinksToDirs(DestFileName,Cmd->ExtrPath,LastCheckedSymlink)))
         {
           CreatePath(DestFileName,true,Cmd->DisableNames);
-          MDCode=MakeDir(DestFileName,!Cmd->IgnoreGeneralAttr,Arc.FileHead.FileAttr);
+          MDCode=MakeDir(DestFileName,SetAttr,FileAttr);
         }
       }
     }
@@ -1437,13 +1605,21 @@ void CmdExtract::ExtrCreateDir(Archive &Arc,const std::wstring &ArcFileName)
       mprintf(St(MCreatDir),DestFileName.c_str());
       mprintf(L" %s",St(MOk));
     }
+#ifdef _UNIX
+    // We need to set Unix attributes for DirExist as well, because Unix mkdir
+    // strips all attributes not in umask(). Archives created by recent
+    // RAR versions store directories after their contents, so risk of setting
+    // attributes, which prevent us creating files, is minimal.
+    if (SetAttr)
+      SetFileAttr(DestFileName,FileAttr);
+#endif
     PrevProcessed=true;
   }
   else
     if (DirExist)
     {
-      if (!Cmd->IgnoreGeneralAttr)
-        SetFileAttr(DestFileName,Arc.FileHead.FileAttr);
+      if (SetAttr)
+        SetFileAttr(DestFileName,FileAttr);
       PrevProcessed=true;
     }
     else
@@ -1459,7 +1635,7 @@ void CmdExtract::ExtrCreateDir(Archive &Arc,const std::wstring &ArcFileName)
   {
 #if defined(_WIN_ALL) && !defined(SFX_MODULE)
     if (Cmd->SetCompressedAttr &&
-        (Arc.FileHead.FileAttr & FILE_ATTRIBUTE_COMPRESSED)!=0 && WinNT()!=WNT_NONE)
+        (FileAttr & FILE_ATTRIBUTE_COMPRESSED)!=0 && WinNT()!=WNT_NONE)
       SetFileCompression(DestFileName,true);
 #endif
     SetFileHeaderExtra(Cmd,Arc,DestFileName);
@@ -1482,8 +1658,9 @@ bool CmdExtract::ExtrCreateFile(Archive &Arc,File &CurFile,bool WriteOnly)
 #endif
   if ((Command=='E' || Command=='X') && !Cmd->Test)
   {
+    FILECR_FLAGS Flags=WriteOnly ? FILECR_WRITEONLY:FILECR_DEFAULT;
     bool UserReject;
-    if (!FileCreate(Cmd,&CurFile,DestFileName,&UserReject,Arc.FileHead.UnpSize,&Arc.FileHead.mtime,WriteOnly))
+    if (!FileCreate(Cmd,&CurFile,DestFileName,&UserReject,Arc.FileHead.UnpSize,&Arc.FileHead.mtime,Flags))
     {
       Success=false;
       if (!UserReject)
@@ -1507,7 +1684,7 @@ bool CmdExtract::ExtrCreateFile(Archive &Arc,File &CurFile,bool WriteOnly)
               LinksToDirs(DestFileName,Cmd->ExtrPath,LastCheckedSymlink))
           {
             CreatePath(DestFileName,true,Cmd->DisableNames);
-            if (FileCreate(Cmd,&CurFile,DestFileName,&UserReject,Arc.FileHead.UnpSize,&Arc.FileHead.mtime,true))
+            if (FileCreate(Cmd,&CurFile,DestFileName,&UserReject,Arc.FileHead.UnpSize,&Arc.FileHead.mtime,Flags))
             {
 #ifndef SFX_MODULE
               uiMsg(UIERROR_RENAMING,Arc.FileName,OrigName,DestFileName);
@@ -1595,6 +1772,8 @@ void CmdExtract::AnalyzeArchive(const std::wstring &ArcName,bool Volume,bool New
   // if extracted file resides completely in the beginning of current one.
   bool FirstFile=true;
 
+  uint64 TotalListData=0; // Total size of strings in RefList.
+
   while (true)
   {
     Archive Arc(Cmd);
@@ -1681,14 +1860,17 @@ void CmdExtract::AnalyzeArchive(const std::wstring &ArcName,bool Volume,bool New
 
               // Limit the maximum size of reference sources list to some
               // sensible value to prevent the excessive memory allocation.
-              size_t MaxListSize=1000000;
+              const size_t MaxListItems=1000000;
+              const uint64 MaxListData=1000000000;
 
-              if (!AlreadyAdded && RefList.size()<MaxListSize)
+              if (!AlreadyAdded && RefList.size()<MaxListItems &&
+                  TotalListData<MaxListData)
               {
                 ExtractRef Ref{};
                 Ref.RefName=Arc.FileHead.RedirName;
                 Ref.RefCount=1;
                 RefList.push_back(Ref);
+                TotalListData+=Ref.RefName.size();
               }
             }
           }

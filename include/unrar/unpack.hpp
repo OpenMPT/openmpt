@@ -205,6 +205,14 @@ class Unpack:PackDef
 {
   private:
 
+    // Minimum dictionary size to allocate. It must be at least twice more
+    // than maximum possible size of filter block, which is 0x10000 in RAR now.
+    // If window size is smaller, there can be a block with never cleared
+    // flt->NextWindow flag in UnpWriteBuf(). Minimum window size 0x20000
+    // would be enough, but let's use 0x40000 for extra safety and possible
+    // filter area size expansion.
+    static constexpr size_t MinDictAllocSize=0x40000;
+
     void Unpack5(bool Solid);
     void Unpack5MT(bool Solid);
     bool UnpReadBuf();
@@ -288,6 +296,8 @@ class Unpack:PackDef
     bool UnpSomeRead;
     int64 WrittenFileSize;
     bool FileExtracted;
+
+    uint LastMethod;
 
 
 /***************************** Unpack v 1.5 *********************************/
@@ -384,7 +394,7 @@ class Unpack:PackDef
     ~Unpack();
     void Init(uint64 WinSize,bool Solid);
     void AllowLargePages(bool Allow) {Alloc.AllowLargePages(Allow);}
-    void DoUnpack(uint Method,bool Solid);
+    bool DoUnpack(uint Method,bool Solid);
     bool IsFileExtracted() {return FileExtracted;}
     void SetDestSize(int64 DestSize) {DestUnpSize=DestSize;FileExtracted=false;}
     void SetSuspended(bool Suspended) {Unpack::Suspended=Suspended;}

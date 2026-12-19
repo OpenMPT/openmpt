@@ -17,6 +17,7 @@ void ComprDataIO::Init()
   UnpackToMemory=false;
   UnpPackedSize=0;
   UnpPackedLeft=0;
+  UnpUnpackedSize=0;
   ShowProgress=true;
   TestMode=false;
   SkipUnpCRC=false;
@@ -63,11 +64,13 @@ int ComprDataIO::UnpRead(byte *Addr,size_t Count)
     Count &= ~CRYPT_BLOCK_MASK;
 #endif
   
-  int ReadSize=0,TotalRead=0;
+  int ReadSize,TotalRead=0;
   byte *ReadAddr;
   ReadAddr=Addr;
   while (Count > 0)
   {
+    ReadSize = 0;
+
     Archive *SrcArc=(Archive *)SrcFile;
 
     if (UnpackFromMemory)
@@ -136,26 +139,37 @@ int ComprDataIO::UnpRead(byte *Addr,size_t Count)
       break;
   }
   Archive *SrcArc=(Archive *)SrcFile;
-  if (SrcArc!=NULL)
-    ShowUnpRead(SrcArc->NextBlockPos-UnpPackedSize+CurUnpRead,TotalArcSize);
-  if (ReadSize!=-1)
+  if (SrcArc!=nullptr)
   {
-    ReadSize=TotalRead;
-#ifndef RAR_NOCRYPT
-    if (Decryption)
-      Decrypt->DecryptBlock(Addr,ReadSize);
-#endif
+    ShowUnpRead(SrcArc->NextBlockPos-UnpPackedSize+CurUnpRead,TotalArcSize);
+  
+    CommandData *Cmd=SrcArc->GetCommandData();
+    CheckRuntime(Cmd->StartRuntime,Cmd->MaxRuntime,SrcArc->FileName);
   }
+
   Wait();
-  return ReadSize;
+
+  if (ReadSize==-1)
+    return -1;
+#ifndef RAR_NOCRYPT
+  if (Decryption)
+    Decrypt->DecryptBlock(Addr,TotalRead);
+#endif
+  return TotalRead;
 }
 
 
 void ComprDataIO::UnpWrite(byte *Addr,size_t Count)
 {
 
-#ifdef RARDLL
+  Count=(size_t)Min(uint64(UnpUnpackedSize-CurUnpWrite),Count);
+
   CommandData *Cmd=((Archive *)SrcFile)->GetCommandData();
+  CheckRuntime(Cmd->StartRuntime,Cmd->MaxRuntime,SrcFile->FileName);
+  if (!TestMode && !UnpackToMemory)
+    CheckDiskWrite(Cmd->CurDiskWrite+=Count,Cmd->MaxDiskWrite,SrcFile->FileName);
+
+#ifdef RARDLL
   if (Cmd->DllOpMode!=RAR_SKIP)
   {
     if (Cmd->Callback!=NULL &&

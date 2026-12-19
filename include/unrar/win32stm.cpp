@@ -95,13 +95,14 @@ void ExtractStreams20(Archive &Arc,const std::wstring &FileName)
     Unpack.Init(0x10000,false);
 
     DataIO.SetPackedSizeToRead(Arc.StreamHead.DataSize);
+    DataIO.SetUnpackedSizeToWrite(Arc.StreamHead.UnpSize);
     DataIO.EnableShowProgress(false);
     DataIO.SetFiles(&Arc,&CurFile);
     DataIO.UnpHash.Init(HASH_CRC32,1);
     Unpack.SetDestSize(Arc.StreamHead.UnpSize);
-    Unpack.DoUnpack(Arc.StreamHead.UnpVer,false);
+    bool UnpSuccess=Unpack.DoUnpack(Arc.StreamHead.UnpVer,false);
 
-    if (Arc.StreamHead.StreamCRC!=DataIO.UnpHash.GetCRC32())
+    if (!UnpSuccess || Arc.StreamHead.StreamCRC!=DataIO.UnpHash.GetCRC32())
     {
       uiMsg(UIERROR_STREAMBROKEN,Arc.FileName,StreamName);
       ErrHandler.SetErrorCode(RARX_CRC);
@@ -125,7 +126,7 @@ void ExtractStreams20(Archive &Arc,const std::wstring &FileName)
 
 
 #ifdef _WIN_ALL
-void ExtractStreams(Archive &Arc,const std::wstring &FileName,bool TestMode)
+void ExtractStreams(CommandData *Cmd,Archive &Arc,const std::wstring &FileName)
 {
   std::wstring StreamName=GetStreamNameNTFS(Arc);
 
@@ -136,10 +137,16 @@ void ExtractStreams(Archive &Arc,const std::wstring &FileName,bool TestMode)
     return;
   }
 
-  if (TestMode)
+  if (Cmd->Test)
   {
+    if (!Cmd->DisableNames)
+      mprintf(St(MExtrTestFile),(FileName+StreamName).c_str());
     File CurFile;
-    Arc.ReadSubData(nullptr,&CurFile,true);
+    if (Arc.ReadSubData(nullptr,&CurFile,true) && !Cmd->DisableNames &&
+        !Cmd->DisablePercentage)
+    {
+      mprintf(L" %s",St(MOk));
+    }
     return;
   }
 
@@ -187,6 +194,10 @@ void ExtractStreams(Archive &Arc,const std::wstring &FileName,bool TestMode)
 
   if (CurFile.WCreate(FullName))
   {
+    CurFile.SetAllowDelete(!Cmd->KeepBroken);
+
+    if (!Cmd->DisableNames)
+      mprintf(St(MExtrFile),FullName.c_str());
 #ifdef PROPAGATE_MOTW
     if (!ParsedMotw.empty())
     {
@@ -198,10 +209,15 @@ void ExtractStreams(Archive &Arc,const std::wstring &FileName,bool TestMode)
     else
 #endif
     if (Arc.ReadSubData(nullptr,&CurFile,false))
+    {
       CurFile.Close();
+      if (!Cmd->DisableNames && !Cmd->DisablePercentage)
+        mprintf(L" %s",St(MOk));
+    }
   }
 
-  // Restoring original file timestamps.
+  // Restoring original file timestamps. Note that NTFS ADS share file
+  // attributes and times with the main file.
   File HostFile;
   if (HostFound && HostFile.Open(FileName,FMF_OPENSHARED|FMF_UPDATE))
     SetFileTime(HostFile.GetHandle(),&FD.ftCreationTime,&FD.ftLastAccessTime,

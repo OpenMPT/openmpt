@@ -10,9 +10,7 @@
 
 #ifdef _UNIX
 #include "uowners.cpp"
-#ifdef SAVE_LINKS
 #include "ulinks.cpp"
-#endif
 #endif
 
 
@@ -51,7 +49,7 @@ void SetExtraInfo(CommandData *Cmd,Archive &Arc,const std::wstring &Name)
   if (!Cmd->Test && Cmd->ProcessOwners && Arc.SubHead.CmpName(SUBHEAD_TYPE_ACL))
     ExtractACL(Arc,Name);
   if (Arc.SubHead.CmpName(SUBHEAD_TYPE_STREAM))
-    ExtractStreams(Arc,Name,Cmd->Test);
+    ExtractStreams(Cmd,Arc,Name);
 #endif
 }
 
@@ -75,6 +73,9 @@ static int CalcAllowedDepth(const std::wstring &Name)
   for (size_t I=0;I<Name.size();I++)
     if (IsPathDiv(Name[I]))
     {
+      if (IsPathDiv(Name[I+1]))
+        return 0;
+
       bool Dot=Name[I+1]=='.' && (IsPathDiv(Name[I+2]) || Name[I+2]==0);
       bool Dot2=Name[I+1]=='.' && Name[I+2]=='.' && (IsPathDiv(Name[I+3]) || Name[I+3]==0);
       if (!Dot && !Dot2)
@@ -109,7 +110,8 @@ bool IsRelativeSymlinkSafe(CommandData *Cmd,const std::wstring &SrcName,std::wst
   // Catch root dir based /path/file paths also as stuff like \\?\.
   // Do not check PrepSrcName here, it can be root based if destination path
   // is a root based.
-  if (IsFullRootPath(SrcName) || IsFullRootPath(TargetName))
+  if (IsFullRootPath(SrcName) || IsFullRootPath(TargetName) || 
+      IsDriveLetter(TargetName))
     return false;
 
   // Number of ".." in link target.
@@ -120,7 +122,15 @@ bool IsRelativeSymlinkSafe(CommandData *Cmd,const std::wstring &SrcName,std::wst
               (IsPathDiv(TargetName[Pos+2]) || TargetName[Pos+2]==0) &&
               (Pos==0 || IsPathDiv(TargetName[Pos-1]));
     if (Dot2)
+    {
+//#ifdef _UNIX
+      // We allow only leading "../", 3 characters per one up level.
+      if (UpLevels*3!=Pos) // 3 chars per "../".
+        return false;
+//#endif
+
       UpLevels++;
+    }
   }
   // If link target includes "..", it must not have another links in its
   // source path, because they can bypass our safety check. For example,
@@ -129,10 +139,10 @@ bool IsRelativeSymlinkSafe(CommandData *Cmd,const std::wstring &SrcName,std::wst
   // file "dir/lnk1/lnk2/poc.txt" last.
   // Do not confuse with link chains in target, this is in link source path.
   // It is important for Windows too, though this check can be omitted
-  // if LinksToDirs is invoked in Windows as well.
+  // if LinksToDirs() is invoked in Windows as well.
   if (UpLevels>0 && LinkInPath(PrepSrcName))
     return false;
-    
+
   // We could check just prepared src name, but for extra safety
   // we check both original (as from archive header) and prepared
   // (after applying the destination path and -ep switches) names.
@@ -155,7 +165,8 @@ bool IsRelativeSymlinkSafe(CommandData *Cmd,const std::wstring &SrcName,std::wst
 }
 
 
-bool ExtractSymlink(CommandData *Cmd,ComprDataIO &DataIO,Archive &Arc,const std::wstring &LinkName,bool &UpLink)
+bool ExtractSymlink(CommandData *Cmd,ComprDataIO &DataIO,Archive &Arc,
+  const std::wstring &LinkName,const std::wstring &TargetName,bool &UpLink)
 {
   // Returning true in Uplink indicates that link target might include ".."
   // and enables additional checks. It is ok to falsely return true here,
@@ -163,22 +174,20 @@ bool ExtractSymlink(CommandData *Cmd,ComprDataIO &DataIO,Archive &Arc,const std:
   // return true for links with ".." in target for security reason.
 
   UpLink=true; // Assume the target might include potentially unsafe "..".
-#if defined(SAVE_LINKS) && defined(_UNIX) || defined(_WIN_ALL)
   if (Arc.Format==RARFMT50) // For RAR5 archives we can check RedirName for both Unix and Windows.
     UpLink=Arc.FileHead.RedirName.find(L"..")!=std::wstring::npos;
-#endif
 
-#if defined(SAVE_LINKS) && defined(_UNIX)
+#ifdef _UNIX
   // For RAR 3.x archives we process links even in test mode to skip link data.
   if (Arc.Format==RARFMT15)
-    return ExtractUnixLink30(Cmd,DataIO,Arc,LinkName.c_str(),UpLink);
+    return ExtractUnixLink30(Cmd,DataIO,Arc,LinkName,UpLink);
   if (Arc.Format==RARFMT50)
-    return ExtractUnixLink50(Cmd,LinkName.c_str(),&Arc.FileHead);
+    return ExtractUnixLink50(Cmd,LinkName,TargetName,&Arc.FileHead);
 #elif defined(_WIN_ALL)
   // RAR 5.0 archives store link information in file header, so there is
   // no need to additionally test it if we do not create a file.
   if (Arc.Format==RARFMT50)
-    return CreateReparsePoint(Cmd,LinkName.c_str(),&Arc.FileHead);
+    return CreateReparsePoint(Cmd,LinkName,TargetName,&Arc.FileHead);
 #endif
   return false;
 }
