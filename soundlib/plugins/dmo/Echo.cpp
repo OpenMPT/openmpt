@@ -117,7 +117,7 @@ void Echo::Resume()
 
 void Echo::PositionChanged()
 {
-	m_bufferSize = m_sampleRate * 2u;
+	m_bufferSize = std::min(m_sampleRate * 2u, uint32_max / 2u);
 	try
 	{
 		m_delayLine.assign(m_bufferSize * 2, 0);
