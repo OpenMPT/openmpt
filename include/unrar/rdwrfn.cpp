@@ -65,6 +65,7 @@ int ComprDataIO::UnpRead(byte *Addr,size_t Count)
 #endif
   
   int ReadSize,TotalRead=0;
+  ReadSize = 0;  // OPENMPT ADDITION
   byte *ReadAddr;
   ReadAddr=Addr;
   while (Count > 0)
