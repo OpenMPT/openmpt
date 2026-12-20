@@ -8,7 +8,8 @@ is just a high-level summary.
 ### libopenmpt 0.5.45-pre
 
  *  [**Sec**] MO3: When building with libvorbis, shared OGG sample headers could
-    lead to a vector out-of-bounds read by one item (r26146, r26184, r26229).
+    lead to a vector out-of-bounds read by one item (r26146, r26184, r26194,
+    r26229).
  *  [**Sec**] MO3, OXM: Potential crash due to inconsistent state in libvorbis
     when reading malformed Vorbis samples (r26234).
  *  [**Sec**] Possible crash due to division-by-zero when trying to play a
