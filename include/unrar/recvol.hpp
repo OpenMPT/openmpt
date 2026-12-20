@@ -54,7 +54,9 @@ class RecVolumes5
     std::vector<RecVolItem> RecItems;
 
     byte *RealReadBuffer; // Real pointer returned by 'new'.
+#if 0  // OPENMPT ADDITION
     byte *ReadBuffer;     // Pointer aligned for SSE instructions.
+#endif  // OPENMPT ADDITION
 
     byte *RealBuf;        // Real pointer returned by 'new'.
     byte *Buf;            // Store ECC or recovered data here, aligned for SSE.
