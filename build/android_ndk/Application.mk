@@ -29,11 +29,27 @@ APP_CFLAGS   := -std=c18
 APP_CPPFLAGS := -std=c++20 -fexceptions -frtti
 else ifeq ($(NDK_MAJOR),27)
 # clang 18
-APP_CFLAGS   := -std=c23
-APP_CPPFLAGS := -std=c++23 -fexceptions -frtti
+APP_CFLAGS   += -std=c23
+APP_CPPFLAGS += -std=c++23 -fexceptions -frtti
+else ifeq ($(NDK_MAJOR),28)
+# clang 19
+APP_CFLAGS   += -std=c23
+APP_CPPFLAGS += -std=c++23 -fexceptions -frtti
+else ifeq ($(NDK_MAJOR),29)
+# clang 21
+APP_CFLAGS   += -std=c23
+APP_CPPFLAGS += -std=c++23 -fexceptions -frtti
+else ifeq ($(NDK_MAJOR),30)
+# clang 21
+APP_CFLAGS   += -std=c23
+APP_CPPFLAGS += -std=c++23 -fexceptions -frtti
+else ifeq ($(NDK_MAJOR),31)
+# clang 23
+APP_CFLAGS   += -std=c23
+APP_CPPFLAGS += -std=c++26 -fexceptions -frtti
 else
-APP_CFLAGS   := -std=c23
-APP_CPPFLAGS := -std=c++23 -fexceptions -frtti
+APP_CFLAGS   += -std=c23
+APP_CPPFLAGS += -std=c++26 -fexceptions -frtti
 endif
 endif
 

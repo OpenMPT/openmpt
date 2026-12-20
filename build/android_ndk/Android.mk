@@ -38,9 +38,25 @@ else ifeq ($(NDK_MAJOR),27)
 # clang 18
 LOCAL_CFLAGS   += -std=c23
 LOCAL_CPPFLAGS += -std=c++23
-else
+else ifeq ($(NDK_MAJOR),28)
+# clang 19
 LOCAL_CFLAGS   += -std=c23
 LOCAL_CPPFLAGS += -std=c++23
+else ifeq ($(NDK_MAJOR),29)
+# clang 21
+LOCAL_CFLAGS   += -std=c23
+LOCAL_CPPFLAGS += -std=c++23
+else ifeq ($(NDK_MAJOR),30)
+# clang 21
+LOCAL_CFLAGS   += -std=c23
+LOCAL_CPPFLAGS += -std=c++23
+else ifeq ($(NDK_MAJOR),31)
+# clang 23
+LOCAL_CFLAGS   += -std=c23
+LOCAL_CPPFLAGS += -std=c++26
+else
+LOCAL_CFLAGS   += -std=c23
+LOCAL_CPPFLAGS += -std=c++26
 endif
 endif
 
