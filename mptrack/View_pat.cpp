@@ -3004,8 +3004,8 @@ bool CViewPattern::DataEntry(bool up, bool coarse)
 				int vol = m.vol + offset * (coarse ? 10 : 1);
 				ModCommand::VOL minValue = 0, maxValue = 64;
 				effectInfo.GetVolCmdInfo(effectInfo.GetIndexFromVolCmd(m.volcmd), nullptr, &minValue, &maxValue);
-				Limit(vol, (int)minValue, (int)maxValue);
-				m.vol = (ModCommand::VOL)vol;
+				Limit(vol, static_cast<int>(effectInfo.MapPosToVolume(m.volcmd, minValue)), static_cast<int>(effectInfo.MapPosToVolume(m.volcmd, maxValue)));
+				m.vol = static_cast<ModCommand::VOL>(vol);
 			}
 		}
 		if((column == PatternCursor::effectColumn || column == PatternCursor::paramColumn) && (m_Selection.ContainsHorizontal(PatternCursor(0, chn, PatternCursor::effectColumn)) || m_Selection.ContainsHorizontal(PatternCursor(0, chn, PatternCursor::paramColumn))))
