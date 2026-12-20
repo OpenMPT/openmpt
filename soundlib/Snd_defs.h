@@ -43,8 +43,8 @@ using SmpLength = uint32;
 
 inline constexpr SmpLength MAX_SAMPLE_LENGTH = 0x10000000; // Sample length in frames. Sample size in bytes can be more than this (= 256 MB).
 
-inline constexpr ROWINDEX MAX_ROWS_PER_MEASURE     = 65536;
-inline constexpr ROWINDEX MAX_ROWS_PER_BEAT        = 65536;
+inline constexpr ROWINDEX MAX_ROWS_PER_MEASURE     = 4096;
+inline constexpr ROWINDEX MAX_ROWS_PER_BEAT        = 4096;
 inline constexpr ROWINDEX DEFAULT_ROWS_PER_BEAT    = 4;
 inline constexpr ROWINDEX DEFAULT_ROWS_PER_MEASURE = 16;
 

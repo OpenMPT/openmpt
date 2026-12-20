@@ -2195,6 +2195,7 @@ void TempoSwing::Normalize()
 
 void TempoSwing::Serialize(std::ostream &oStrm, const TempoSwing &swing)
 {
+	static_assert(MAX_ROWS_PER_BEAT <= uint16_max);
 	mpt::IO::WriteIntLE<uint16>(oStrm, static_cast<uint16>(swing.size()));
 	for(std::size_t i = 0; i < swing.size(); i++)
 	{
@@ -2207,6 +2208,7 @@ void TempoSwing::Deserialize(std::istream &iStrm, TempoSwing &swing, const size_
 {
 	uint16 numEntries;
 	mpt::IO::ReadIntLE<uint16>(iStrm, numEntries);
+	LimitMax(numEntries, MAX_ROWS_PER_BEAT);
 	swing.resize(numEntries);
 	for(uint16 i = 0; i < numEntries; i++)
 	{
