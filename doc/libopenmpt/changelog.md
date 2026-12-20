@@ -5,7 +5,7 @@ Changelog {#changelog}
 For fully detailed change log, please see the source repository directly. This
 is just a high-level summary.
 
-### libopenmpt 0.7.23-pre
+### libopenmpt 0.7.23 (2026-12-20)
 
  *  [**Sec**] MO3: When building with libvorbis, shared OGG sample headers could
     lead to a vector out-of-bounds read by one item (r26144, r26182, r26227).
