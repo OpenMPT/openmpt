@@ -87,6 +87,8 @@ uint CRC32(uint StartCRC,const void *Addr,size_t Size)
   {
     for (;Size>=8;Size-=8,Data+=8)
 #ifdef _MSC_VER
+#endif  // OPENMPT ADDITION
+#if defined(_MSC_VER) && !defined(__clang__)  // OPENMPT ADDITION
       StartCRC = __crc32d(StartCRC, RawGet8(Data));
 #elif defined(__clang__)
       StartCRC = __builtin_arm_crc32d(StartCRC, RawGet8(Data));
@@ -95,6 +97,8 @@ uint CRC32(uint StartCRC,const void *Addr,size_t Size)
 #endif
     for (;Size>0;Size--,Data++) // Process left data.
 #ifdef _MSC_VER
+#endif  // OPENMPT ADDITION
+#if defined(_MSC_VER) && !defined(__clang__)  // OPENMPT ADDITION
       StartCRC = __crc32b(StartCRC, *Data);
 #elif defined(__clang__)
       StartCRC = __builtin_arm_crc32b(StartCRC, *Data);
