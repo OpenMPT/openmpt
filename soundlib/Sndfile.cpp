@@ -2208,7 +2208,7 @@ void TempoSwing::Deserialize(std::istream &iStrm, TempoSwing &swing, const size_
 {
 	uint16 numEntries;
 	mpt::IO::ReadIntLE<uint16>(iStrm, numEntries);
-	LimitMax(numEntries, MAX_ROWS_PER_BEAT);
+	LimitMax(numEntries, static_cast<uint16>(MAX_ROWS_PER_BEAT));
 	swing.resize(numEntries);
 	for(uint16 i = 0; i < numEntries; i++)
 	{
