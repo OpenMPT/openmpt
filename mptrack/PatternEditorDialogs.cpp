@@ -838,7 +838,7 @@ void CEditCommand::UpdateVolCmdRange()
 	{
 		sldVolParam.EnableWindow(TRUE);
 		sldVolParam.SetRange(rangeMin, rangeMax);
-		Limit(m->vol, rangeMin, rangeMax);
+		Limit(m->vol, effectInfo.MapPosToVolume(m->volcmd, rangeMin), effectInfo.MapPosToVolume(m->volcmd, rangeMax));
 		sldVolParam.SetPos(effectInfo.MapVolumeToPos(m->volcmd, m->vol));
 	} else
 	{
