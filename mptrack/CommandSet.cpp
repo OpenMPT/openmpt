@@ -959,6 +959,8 @@ static constexpr struct
 	{2122, kcSampleToggleNormalLoop, _T("Toggle Loop")},
 	{2123, kcSampleToggleSustainLoop, _T("Toggle Sustain Loop")},
 	{2127, kcSampleSliceGrid, _T("Slice at grid") },
+	{2133, kcPatternFontSizeIncrease, _T("Increase Font Size")},
+	{2134, kcPatternFontSizeDecrease, _T("Decrease Font Size")},
 };
 // clang-format on
 
