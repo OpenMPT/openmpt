@@ -222,6 +222,18 @@
 /**/
 #endif
 
+#if MPT_COMPILER_GENERIC
+#if defined(__clang__)
+#define MPT_MAYBE_CONSTANT_IF(x) \
+	_Pragma("clang diagnostic push") \
+	_Pragma("clang diagnostic ignored \"-Wtautological-constant-out-of-range-compare\"") \
+	if (x) \
+		_Pragma("clang diagnostic pop") \
+/**/
+#elif defined(__GNUC__)
+#elif defined(_MSC_VER)
+#endif
+
 #if !defined(MPT_MAYBE_CONSTANT_IF)
 // MPT_MAYBE_CONSTANT_IF disables compiler warnings for conditions that may in some case be either always false or always true (this may turn out to be useful in ASSERTions in some cases).
 #define MPT_MAYBE_CONSTANT_IF(x) if (x)
