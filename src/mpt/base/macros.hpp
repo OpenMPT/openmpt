@@ -233,6 +233,7 @@
 #elif defined(__GNUC__)
 #elif defined(_MSC_VER)
 #endif
+#endif
 
 #if !defined(MPT_MAYBE_CONSTANT_IF)
 // MPT_MAYBE_CONSTANT_IF disables compiler warnings for conditions that may in some case be either always false or always true (this may turn out to be useful in ASSERTions in some cases).
