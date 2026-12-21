@@ -212,6 +212,7 @@ public:
 	void UpdateXInfoText();
 	void UpdateColors();
 	void UpdateVisibileColumns(std::bitset<PatternCursor::numColumns> visibleColumns);
+	void ChangeFontSize(bool increase);
 
 	CString GetCursorDescription() const;
 

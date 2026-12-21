@@ -351,7 +351,9 @@ enum CommandID : int
 	kcToggleVisibilityInstrColumn,
 	kcToggleVisibilityVolumeColumn,
 	kcToggleVisibilityEffectColumn,
-	kcEndPatternMisc = kcToggleVisibilityEffectColumn,
+	kcPatternFontSizeIncrease,
+	kcPatternFontSizeDecrease,
+	kcEndPatternMisc = kcPatternFontSizeDecrease,
 
 	kcStartChannelKeys,
 	kcChannelMute = kcStartChannelKeys,

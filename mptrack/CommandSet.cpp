@@ -967,6 +967,8 @@ static constexpr struct
 	{2130, kcSampleResampleAll, _T("Resample All Samples")},
 	{2131, kcSample8BitAll, _T("Convert All Samples to 8-Bit")},
 	{2132, kcSampleStereo, _T("Convert to Stereo")},
+	{2133, kcPatternFontSizeIncrease, _T("Increase Font Size")},
+	{2134, kcPatternFontSizeDecrease, _T("Decrease Font Size")},
 };
 // clang-format on
 
