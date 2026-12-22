@@ -2352,6 +2352,8 @@ CHANNELINDEX CSoundFile::CheckNNA(CHANNELINDEX nChn, uint32 instr, int note, boo
 
 			chn.nMasterChn = nChn < GetNumChannels() ? nChn + 1 : 0;
 			chn.nCommand = CMD_NONE;
+			chn.rowCommand.Clear();
+
 #ifndef NO_PLUGINS
 			if(applyNNAtoPlug && pPlugin)
 			{
