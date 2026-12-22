@@ -20,7 +20,7 @@
 OPENMPT_NAMESPACE_BEGIN
 
 
-#if !defined(MPT_WITH_ANCIENT)
+#if 1//!defined(MPT_WITH_ANCIENT)
 
 
 #ifdef MPT_ALL_LOGGING
@@ -197,6 +197,8 @@ bool UnpackMMCMP(std::vector<ContainerItem> &containerItems, FileReader &file, C
 		if(!(blk.flags & MMCMP_COMP))
 		{
 			// Data is not packed
+			if(!file.Seek(memPos))
+				return false;
 			for(uint32 i = 0; i < blk.sub_blk; i++)
 			{
 				if(!psubblk)
@@ -206,8 +208,6 @@ bool UnpackMMCMP(std::vector<ContainerItem> &containerItems, FileReader &file, C
 #ifdef MMCMP_LOG
 				MPT_LOG_GLOBAL(LogDebug, "MMCMP", MPT_UFORMAT("  Unpacked sub-block {}: offset {}, size={}")(i, static_cast<uint32>(psubblk->position), static_cast<uint32>(psubblk->size)));
 #endif
-				if(!file.Seek(memPos))
-					return false;
 				if(file.ReadRaw(mpt::span(&(unpackedData[psubblk->position]), psubblk->size)).size() != psubblk->size)
 					return false;
 				psubblk++;
