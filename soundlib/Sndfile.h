@@ -600,7 +600,7 @@ public:
 	bool SampleHasPath(SAMPLEINDEX smp) const { if(m_samplePaths.size() >= smp) return !m_samplePaths[smp - 1].empty(); else return false; }
 	bool IsExternalSampleMissing(SAMPLEINDEX smp) const { return Samples[smp].uFlags[SMP_KEEPONDISK] && !Samples[smp].HasSampleData(); }
 
-	bool LoadExternalSample(SAMPLEINDEX smp, const mpt::PathString &filename);
+	bool LoadExternalSample(SAMPLEINDEX smp, const mpt::PathString &filename, bool allowInstrumentFormats = true);
 #endif // MPT_EXTERNAL_SAMPLES
 
 	bool m_bIsRendering = false;
