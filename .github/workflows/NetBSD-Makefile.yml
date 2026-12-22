@@ -12,18 +12,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: '11.1', deps: sys   }
-          - { version: '11.1', deps: local }
-          - { version: '11.1', deps: small }
-          - { version: '10.2', deps: sys   }
-          - { version: '10.2', deps: local }
-          - { version: '10.2', deps: small }
-          - { version: '9.5' , deps: sys   }
-          - { version: '9.5' , deps: local }
-          - { version: '9.5' , deps: small }
+          - { version: '11.1', architecture: 'x86-64', deps: sys   }
+          - { version: '11.1', architecture: 'x86-64', deps: local }
+          - { version: '11.1', architecture: 'x86-64', deps: small }
+          - { version: '11.1', architecture: 'x86'   , deps: sys   }
+          - { version: '11.1', architecture: 'x86'   , deps: local }
+          - { version: '11.1', architecture: 'x86'   , deps: small }
+          - { version: '10.2', architecture: 'x86-64', deps: sys   }
+          - { version: '10.2', architecture: 'x86-64', deps: local }
+          - { version: '10.2', architecture: 'x86-64', deps: small }
+          - { version: '9.5' , architecture: 'x86-64', deps: sys   }
+          - { version: '9.5' , architecture: 'x86-64', deps: local }
+          - { version: '9.5' , architecture: 'x86-64', deps: small }
 
     concurrency:
-      group: ${{github.ref}}-${{github.workflow}}-${{matrix.version}}-${{matrix.deps}}
+      group: ${{github.ref}}-${{github.workflow}}-${{matrix.version}}-${{matrix.architecture}}-${{matrix.deps}}
       cancel-in-progress: true
 
     runs-on: ubuntu-24.04
@@ -34,7 +37,7 @@ jobs:
     - name: Startup VM
       uses: cross-platform-actions/action@v1.9.0
       with:
-        architecture: x86_64
+        architecture: ${{matrix.architecture}}
         memory: 4G
         operating_system: netbsd
         version: ${{matrix.version}}
