@@ -300,7 +300,7 @@ std::array<T, destSize> ReadArray(TFileCursor & f) {
 template <typename T, typename TFileCursor>
 T ReadIntLE(TFileCursor & f) {
 	static_assert(std::numeric_limits<T>::is_integer == true, "Target type is a not an integer");
-	typename mpt::make_le<T>::type target;
+	typename mpt::make_le<T>::type target{};
 	if (!FileReader::Read(f, target)) {
 		return 0;
 	}
@@ -312,7 +312,7 @@ T ReadIntLE(TFileCursor & f) {
 template <typename T, typename TFileCursor>
 T ReadIntBE(TFileCursor & f) {
 	static_assert(std::numeric_limits<T>::is_integer == true, "Target type is a not an integer");
-	typename mpt::make_be<T>::type target;
+	typename mpt::make_be<T>::type target{};
 	if (!FileReader::Read(f, target)) {
 		return 0;
 	}
@@ -331,7 +331,7 @@ T ReadTruncatedIntLE(TFileCursor & f, std::size_t size) {
 	if (!f.CanRead(size)) {
 		return 0;
 	}
-	uint8 buf[sizeof(T)];
+	uint8 buf[sizeof(T)]{};
 	bool negative = false;
 	for (std::size_t i = 0; i < sizeof(T); ++i) {
 		uint8 byte = 0;
@@ -444,7 +444,7 @@ int16 ReadInt16BE(TFileCursor & f) {
 // If successful, the file cursor is advanced by the size of the integer.
 template <typename TFileCursor>
 char ReadChar(TFileCursor & f) {
-	char target;
+	char target{};
 	if (!FileReader::Read(f, target)) {
 		return 0;
 	}
@@ -455,7 +455,7 @@ char ReadChar(TFileCursor & f) {
 // If successful, the file cursor is advanced by the size of the integer.
 template <typename TFileCursor>
 uint8 ReadUint8(TFileCursor & f) {
-	uint8 target;
+	uint8 target{};
 	if (!FileReader::Read(f, target)) {
 		return 0;
 	}
@@ -465,7 +465,7 @@ uint8 ReadUint8(TFileCursor & f) {
 // Read signed 8-Bit integer. If successful, the file cursor is advanced by the size of the integer.
 template <typename TFileCursor>
 int8 ReadInt8(TFileCursor & f) {
-	int8 target;
+	int8 target{};
 	if (!FileReader::Read(f, target)) {
 		return 0;
 	}
@@ -487,7 +487,7 @@ float ReadFloatLE(TFileCursor & f) {
 // If successful, the file cursor is advanced by the size of the float.
 template <typename TFileCursor>
 float ReadFloatBE(TFileCursor & f) {
-	IEEE754binary32BE target;
+	IEEE754binary32BE target{};
 	if (!FileReader::Read(f, target)) {
 		return 0.0f;
 	}
@@ -498,7 +498,7 @@ float ReadFloatBE(TFileCursor & f) {
 // If successful, the file cursor is advanced by the size of the float.
 template <typename TFileCursor>
 double ReadDoubleLE(TFileCursor & f) {
-	IEEE754binary64LE target;
+	IEEE754binary64LE target{};
 	if (!FileReader::Read(f, target)) {
 		return 0.0;
 	}
@@ -509,7 +509,7 @@ double ReadDoubleLE(TFileCursor & f) {
 // If successful, the file cursor is advanced by the size of the float.
 template <typename TFileCursor>
 double ReadDoubleBE(TFileCursor & f) {
-	IEEE754binary64BE target;
+	IEEE754binary64BE target{};
 	if (!FileReader::Read(f, target)) {
 		return 0.0;
 	}
