@@ -604,7 +604,7 @@ static_assert(WDK_NTDDI_VERSION >= MPT_WIN_VERSION);
 #define MPT_OS_NETBSD 0
 #endif
 #ifndef MPT_OS_SOLARIS
-#define MPT_OS_SOLARIS 1
+#define MPT_OS_SOLARIS 0
 #endif
 #ifndef MPT_OS_GENERIC_UNIX
 #define MPT_OS_GENERIC_UNIX 0
