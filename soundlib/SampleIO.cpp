@@ -36,6 +36,7 @@ size_t SampleIO::ReadSample(ModSample &sample, FileReader &file) const
 {
 	if(!file.IsValid())
 	{
+		sample.nLength = 0;
 		return 0;
 	}
 
@@ -57,7 +58,10 @@ size_t SampleIO::ReadSample(ModSample &sample, FileReader &file) const
 		sourceBuf = restrictedSampleDataView.data();
 		fileSize = restrictedSampleDataView.size();
 		if(fileSize < 1)
+		{
+			sample.nLength = 0;
 			return 0;
+		}
 	} else
 	{
 		MPT_ASSERT_NOTREACHED();
@@ -105,7 +109,10 @@ size_t SampleIO::ReadSample(ModSample &sample, FileReader &file) const
 	} else if(GetEncoding() == AMS)
 	{
 		if(fileSize <= 9)
+		{
+			sample.nLength = 0;
 			return 0;
+		}
 
 		file.Skip(4);  // Target sample size (we already know this)
 		SmpLength maxLength = std::min(file.ReadUint32LE(), mpt::saturate_cast<uint32>(fileSize));
