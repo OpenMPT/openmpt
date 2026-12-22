@@ -189,7 +189,7 @@ public:
 		m_mutex.lock();
 	}
 	lock_guard(const lock_guard &) = delete;
-	lock_gurad & operator=(const lock_guard &) = delete;
+	lock_guard & operator=(const lock_guard &) = delete;
 	~lock_guard() {
 		m_mutex.unlock();
 	}
