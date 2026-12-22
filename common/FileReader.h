@@ -217,7 +217,7 @@ public:
 	template <typename T>
 	T ReadIntBE()
 	{
-		return mpt::IO::FileReader::ReadIntLE<T>(*this);
+		return mpt::IO::FileReader::ReadIntBE<T>(*this);
 	}
 
 	template <typename T>
