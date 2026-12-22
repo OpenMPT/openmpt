@@ -2001,9 +2001,7 @@ void CCtrlSamples::ApplyResample(uint32_t newRate, ResamplingMode mode)
 		} else
 		{
 			// Resample using built-in filters
-			uint32 functionNdx = MixFuncTable::ResamplingModeToMixFlags(mode);
-			if(sample.uFlags[CHN_16BIT]) functionNdx |= MixFuncTable::ndx16Bit;
-			if(sample.uFlags[CHN_STEREO]) functionNdx |= MixFuncTable::ndxStereo;
+			uint32 functionNdx = MixFuncTable::GetMixFunctionIndex(mode, sample.uFlags.value());
 			ModChannel chn{};
 			chn.pCurrentSample = sample.samplev();
 			chn.increment = SamplePosition::Ratio(oldRate, newRate);

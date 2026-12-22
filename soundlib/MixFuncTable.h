@@ -46,7 +46,7 @@ namespace MixFuncTable
 
 	extern const MixFuncInterface Functions[6 * 16];
 
-	ResamplingIndex ResamplingModeToMixFlags(ResamplingMode resamplingMode);
+	uint32 GetMixFunctionIndex(ResamplingMode resamplingMode, FlagSet<ChannelFlags> flags);
 }
 
 OPENMPT_NAMESPACE_END

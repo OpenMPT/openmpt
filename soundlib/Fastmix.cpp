@@ -293,12 +293,7 @@ void CSoundFile::CreateStereoMix(int count)
 		pOfsR = &gnDryROfsVol;
 		pOfsL = &gnDryLOfsVol;
 
-		uint32 functionNdx = MixFuncTable::ResamplingModeToMixFlags(static_cast<ResamplingMode>(chn.resamplingMode));
-		if(chn.dwFlags[CHN_16BIT]) functionNdx |= MixFuncTable::ndx16Bit;
-		if(chn.dwFlags[CHN_STEREO]) functionNdx |= MixFuncTable::ndxStereo;
-#ifndef NO_FILTER
-		if(chn.dwFlags[CHN_FILTER]) functionNdx |= MixFuncTable::ndxFilter;
-#endif
+		uint32 functionNdx = MixFuncTable::GetMixFunctionIndex(chn.resamplingMode, chn.dwFlags);
 
 		mixsample_t *pbuffer = MixSoundBuffer;
 #ifndef NO_REVERB
@@ -442,6 +437,7 @@ void CSoundFile::CreateStereoMix(int count)
 					chn.nLoopEnd = smp.nLoopEnd;
 					chn.position.SetInt(chn.nLoopStart);
 					mixLoopState.UpdateLookaheadPointers(chn);
+					functionNdx = MixFuncTable::GetMixFunctionIndex(chn.resamplingMode, chn.dwFlags);
 					if(!chn.pCurrentSample)
 					{
 						break;
