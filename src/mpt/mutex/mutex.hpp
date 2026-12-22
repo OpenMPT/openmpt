@@ -202,6 +202,10 @@ public:
 		: m_mutex(m) {
 		m_mutex.lock();
 	}
+	lock_guard(mutex_type & m, mpt::adopt_lock_t)
+		: m_mutex(m) {
+		return;
+	}
 	lock_guard(const lock_guard &) = delete;
 	lock_gurad & operator=(const lock_guard &) = delete;
 	~lock_guard() {
