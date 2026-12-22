@@ -191,9 +191,15 @@ using unique_lock = std::unique_lock<T>;
 
 #else // !MPT_MUTEX_STD
 
-struct defer_lock_t { explicit defer_lock_t() = default; };
-struct try_to_lock_t { explicit try_to_lock_t() = default; };
-struct adopt_lock_t { explicit adopt_lock_t() = default; };
+struct defer_lock_t {
+	explicit defer_lock_t() = default;
+};
+struct try_to_lock_t {
+	explicit try_to_lock_t() = default;
+};
+struct adopt_lock_t {
+	explicit adopt_lock_t() = default;
+};
 
 inline constexpr mpt::defer_lock_t defer_lock{};
 inline constexpr mpt::try_to_lock_t try_to_lock{};
@@ -253,8 +259,7 @@ public:
 		: m_mutex(&m) {
 		m_locked = true;
 	}
-	unique_lock & operator=(unique_lock && other) noexcept
-	{
+	unique_lock & operator=(unique_lock && other) noexcept {
 		if (this == &other) {
 			return *this;
 		}
@@ -304,8 +309,7 @@ public:
 	}
 
 private:
-	void ensure_lockable() const
-	{
+	void ensure_lockable() const {
 		// intentionally left empty to avoid dependencies on system_error
 		//if (!m_mutex) {
 		//	throw operation_not_permitted{};
@@ -314,8 +318,7 @@ private:
 		//	throw operation_would_deadlock{};
 		//}
 	}
-	void ensure_unlockable() const
-	{
+	void ensure_unlockable() const {
 		// intentionally left empty to avoid dependencies on system_error
 		//if (!m_mutex) {
 		//	throw operation_not_permitted{};
@@ -324,7 +327,6 @@ private:
 		//	throw operation_not_permitted{};
 		//}
 	}
-
 };
 
 #endif // MPT_MUTEX_STD
@@ -333,32 +335,27 @@ private:
 
 template <typename mutex_type>
 class saturating_unique_lock
-	: private mpt::unique_lock<mutex_type>
-{
+	: private mpt::unique_lock<mutex_type> {
 
 public:
 
 	explicit inline saturating_unique_lock(mutex_type & m)
-		: mpt::unique_lock<mutex_type>{m}
-	{
+		: mpt::unique_lock<mutex_type>{m} {
 		return;
 	}
 
 	inline saturating_unique_lock(mutex_type & m, mpt::defer_lock_t)
-		: mpt::unique_lock<mutex_type>{m, mpt::defer_lock}
-	{
+		: mpt::unique_lock<mutex_type>{m, mpt::defer_lock} {
 		return;
 	}
 
 	inline saturating_unique_lock(mutex_type & m, mpt::try_to_lock_t)
-		: mpt::unique_lock<mutex_type>{m, mpt::try_to_lock}
-	{
+		: mpt::unique_lock<mutex_type>{m, mpt::try_to_lock} {
 		return;
 	}
 
 	inline saturating_unique_lock(mutex_type & m, mpt::adopt_lock_t)
-		: mpt::unique_lock<mutex_type>{m, mpt::adopt_lock}
-	{
+		: mpt::unique_lock<mutex_type>{m, mpt::adopt_lock} {
 		return;
 	}
 
@@ -370,24 +367,19 @@ public:
 
 	saturating_unique_lock & operator=(saturating_unique_lock && other) noexcept = default;
 
-	inline void set_locked()
-	{
-		if(!mpt::unique_lock<mutex_type>::owns_lock())
-		{
+	inline void set_locked() {
+		if (!mpt::unique_lock<mutex_type>::owns_lock()) {
 			mpt::unique_lock<mutex_type>::lock();
 		}
 	}
 
-	inline void set_unlocked()
-	{
-		if(mpt::unique_lock<mutex_type>::owns_lock())
-		{
+	inline void set_unlocked() {
+		if (mpt::unique_lock<mutex_type>::owns_lock()) {
 			mpt::unique_lock<mutex_type>::unlock();
 		}
 	}
 
 	~saturating_unique_lock() = default;
-
 };
 
 
