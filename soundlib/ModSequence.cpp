@@ -487,7 +487,7 @@ bool ModSequenceSet::WriteGlobalsToPattern(SEQUENCEINDEX seq, bool writeRestartP
 	ModSequence &order = m_Sequences[seq];
 	for(const auto &subSong : length)
 	{
-		if(writeRestartPos && subSong.endOrder != ORDERINDEX_INVALID && subSong.endRow != ROWINDEX_INVALID)
+		if(writeRestartPos && subSong.endOrder != ORDERINDEX_INVALID && subSong.endRow != ROWINDEX_INVALID && order.IsValidPat(subSong.endOrder))
 		{
 			if(mpt::in_range<ModCommand::PARAM>(order.GetRestartPos()))
 			{
@@ -499,7 +499,7 @@ bool ModSequenceSet::WriteGlobalsToPattern(SEQUENCEINDEX seq, bool writeRestartP
 				result = false;
 			}
 		}
-		if(writeTempo && subSong.startOrder != ORDERINDEX_INVALID && subSong.startRow != ORDERINDEX_INVALID)
+		if(writeTempo && subSong.startOrder != ORDERINDEX_INVALID && subSong.startRow != ORDERINDEX_INVALID && order.IsValidPat(subSong.startOrder))
 		{
 			PATTERNINDEX writePat = order.EnsureUnique(subSong.startOrder);
 			result &= m_sndFile.Patterns[writePat].WriteEffect(
