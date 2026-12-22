@@ -232,6 +232,8 @@ bool UnpackMMCMP(std::vector<ContainerItem> &containerItems, FileReader &file, C
 		// Data is not packed
 		if (!(blk.flags & MMCMP_COMP))
 		{
+			if(!file.Seek(memPos))
+				return false;
 			for (uint32 i=0; i<blk.sub_blk; i++)
 			{
 				if(!psubblk) return false;
@@ -239,7 +241,6 @@ bool UnpackMMCMP(std::vector<ContainerItem> &containerItems, FileReader &file, C
 #ifdef MMCMP_LOG
 				Log("  Unpacked sub-block %d: offset %d, size=%d\n", i, psubblk->unpk_pos, psubblk->unpk_size);
 #endif
-				if(!file.Seek(memPos)) return false;
 				if(file.ReadRaw(&(unpackedData[psubblk->unpk_pos]), psubblk->unpk_size) != psubblk->unpk_size) return false;
 				psubblk++;
 			}
