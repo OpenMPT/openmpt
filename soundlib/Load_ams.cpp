@@ -423,18 +423,21 @@ bool CSoundFile::ReadAMS(FileReader &file, ModLoadingFlags loadFlags)
 	}
 
 	// Texts
-	file.ReadSizedString<uint8le, mpt::String::spacePadded>(m_songName);
+	if(!file.ReadSizedString<uint8le, mpt::String::spacePadded>(m_songName))
+		return false;
 
 	// Read sample names
 	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
-		file.ReadSizedString<uint8le, mpt::String::spacePadded>(m_szNames[smp]);
+		if(!file.ReadSizedString<uint8le, mpt::String::spacePadded>(m_szNames[smp]))
+			return false;
 	}
 
 	// Read channel names
 	for(CHANNELINDEX chn = 0; chn < GetNumChannels(); chn++)
 	{
-		file.ReadSizedString<uint8le, mpt::String::spacePadded>(ChnSettings[chn].szName);
+		if(!file.ReadSizedString<uint8le, mpt::String::spacePadded>(ChnSettings[chn].szName))
+			return false;
 	}
 
 	// Read pattern names and create patterns
@@ -442,9 +445,10 @@ bool CSoundFile::ReadAMS(FileReader &file, ModLoadingFlags loadFlags)
 	for(PATTERNINDEX pat = 0; pat < fileHeader.numPats; pat++)
 	{
 		char name[11];
-		const bool ok = file.ReadSizedString<uint8le, mpt::String::spacePadded>(name);
+		if(!file.ReadSizedString<uint8le, mpt::String::spacePadded>(name))
+			return false;
 		// Create pattern now, so name won't be reset later.
-		if(Patterns.Insert(pat, 64) && ok)
+		if(Patterns.Insert(pat, 64))
 		{
 			Patterns[pat].SetName(name);
 		}
