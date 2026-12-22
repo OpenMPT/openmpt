@@ -331,6 +331,67 @@ private:
 
 
 
+template <typename mutex_type>
+class saturating_unique_lock
+	: private mpt::unique_lock<mutex_type>
+{
+
+public:
+
+	explicit inline saturating_unique_lock(mutex_type & m)
+		: mpt::unique_lock<mutex_type>{m}
+	{
+		return;
+	}
+
+	inline saturating_unique_lock(mutex_type & m, mpt::defer_lock_t)
+		: mpt::unique_lock<mutex_type>{m, mpt::defer_lock}
+	{
+		return;
+	}
+
+	inline saturating_unique_lock(mutex_type & m, mpt::try_to_lock_t)
+		: mpt::unique_lock<mutex_type>{m, mpt::try_to_lock}
+	{
+		return;
+	}
+
+	inline saturating_unique_lock(mutex_type & m, mpt::adopt_lock_t)
+		: mpt::unique_lock<mutex_type>{m, mpt::adopt_lock}
+	{
+		return;
+	}
+
+	saturating_unique_lock(saturating_unique_lock &) = delete;
+
+	saturating_unique_lock(saturating_unique_lock && other) noexcept = default;
+
+	saturating_unique_lock & operator=(saturating_unique_lock &) = delete;
+
+	saturating_unique_lock & operator=(saturating_unique_lock && other) noexcept = default;
+
+	inline void set_locked()
+	{
+		if(!mpt::unique_lock<mutex_type>::owns_lock())
+		{
+			mpt::unique_lock<mutex_type>::lock();
+		}
+	}
+
+	inline void set_unlocked()
+	{
+		if(mpt::unique_lock<mutex_type>::owns_lock())
+		{
+			mpt::unique_lock<mutex_type>::unlock();
+		}
+	}
+
+	~saturating_unique_lock() = default;
+
+};
+
+
+
 } // namespace MPT_INLINE_NS
 } // namespace mpt
 
