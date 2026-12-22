@@ -931,6 +931,9 @@ std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, std::
 	if ( !mono ) {
 		throw openmpt::exception("null pointer");
 	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
+	}
 	apply_mixer_settings( samplerate, 1 );
 	count = read_wrapper( count, mono, 0, 0, 0 );
 	m_currentPositionSeconds += static_cast<double>( count ) / static_cast<double>( samplerate );
@@ -939,6 +942,9 @@ std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, std::
 std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, std::int16_t * left, std::int16_t * right ) {
 	if ( !left || !right ) {
 		throw openmpt::exception("null pointer");
+	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
 	}
 	apply_mixer_settings( samplerate, 2 );
 	count = read_wrapper( count, left, right, 0, 0 );
@@ -949,6 +955,9 @@ std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, std::
 	if ( !left || !right || !rear_left || !rear_right ) {
 		throw openmpt::exception("null pointer");
 	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
+	}
 	apply_mixer_settings( samplerate, 4 );
 	count = read_wrapper( count, left, right, rear_left, rear_right );
 	m_currentPositionSeconds += static_cast<double>( count ) / static_cast<double>( samplerate );
@@ -957,6 +966,9 @@ std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, std::
 std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, float * mono ) {
 	if ( !mono ) {
 		throw openmpt::exception("null pointer");
+	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
 	}
 	apply_mixer_settings( samplerate, 1 );
 	count = read_wrapper( count, mono, 0, 0, 0 );
@@ -967,6 +979,9 @@ std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, float
 	if ( !left || !right ) {
 		throw openmpt::exception("null pointer");
 	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
+	}
 	apply_mixer_settings( samplerate, 2 );
 	count = read_wrapper( count, left, right, 0, 0 );
 	m_currentPositionSeconds += static_cast<double>( count ) / static_cast<double>( samplerate );
@@ -975,6 +990,9 @@ std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, float
 std::size_t module_impl::read( std::int32_t samplerate, std::size_t count, float * left, float * right, float * rear_left, float * rear_right ) {
 	if ( !left || !right || !rear_left || !rear_right ) {
 		throw openmpt::exception("null pointer");
+	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
 	}
 	apply_mixer_settings( samplerate, 4 );
 	count = read_wrapper( count, left, right, rear_left, rear_right );
@@ -985,6 +1003,9 @@ std::size_t module_impl::read_interleaved_stereo( std::int32_t samplerate, std::
 	if ( !interleaved_stereo ) {
 		throw openmpt::exception("null pointer");
 	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
+	}
 	apply_mixer_settings( samplerate, 2 );
 	count = read_interleaved_wrapper( count, 2, interleaved_stereo );
 	m_currentPositionSeconds += static_cast<double>( count ) / static_cast<double>( samplerate );
@@ -993,6 +1014,9 @@ std::size_t module_impl::read_interleaved_stereo( std::int32_t samplerate, std::
 std::size_t module_impl::read_interleaved_quad( std::int32_t samplerate, std::size_t count, std::int16_t * interleaved_quad ) {
 	if ( !interleaved_quad ) {
 		throw openmpt::exception("null pointer");
+	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
 	}
 	apply_mixer_settings( samplerate, 4 );
 	count = read_interleaved_wrapper( count, 4, interleaved_quad );
@@ -1003,6 +1027,9 @@ std::size_t module_impl::read_interleaved_stereo( std::int32_t samplerate, std::
 	if ( !interleaved_stereo ) {
 		throw openmpt::exception("null pointer");
 	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
+	}
 	apply_mixer_settings( samplerate, 2 );
 	count = read_interleaved_wrapper( count, 2, interleaved_stereo );
 	m_currentPositionSeconds += static_cast<double>( count ) / static_cast<double>( samplerate );
@@ -1011,6 +1038,9 @@ std::size_t module_impl::read_interleaved_stereo( std::int32_t samplerate, std::
 std::size_t module_impl::read_interleaved_quad( std::int32_t samplerate, std::size_t count, float * interleaved_quad ) {
 	if ( !interleaved_quad ) {
 		throw openmpt::exception("null pointer");
+	}
+	if ( samplerate <= 0 ) {
+		throw openmpt::exception("invalid samplerate");
 	}
 	apply_mixer_settings( samplerate, 4 );
 	count = read_interleaved_wrapper( count, 4, interleaved_quad );
