@@ -26,7 +26,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v7
     - name: Startup VM
-      uses: cross-platform-actions/action@7037457d8fb8a439e85b4a6da7b4b44566523be0
+      uses: cross-platform-actions/action@db61eca8a6cb4d8310b1822dc596b86eac820d4e
       with:
         architecture: x86_64
         memory: 4G
@@ -68,21 +68,6 @@ jobs:
     - name: Install build-essential
       shell: cpa.sh {0} --sync-files none
       run: |
-        sudo pkg purge-history
-        sudo pkg install --accept archiver/gnu-tar compress/bzip2 compress/gzip compress/p7zip compress/xz developer/as developer/assembler/nasm developer/assembler/yasm developer/build/gnu-make developer/build/libtool developer/build/make developer/build/pkg-config developer/gnu-binutils developer/linker file/gnu-coreutils file/gnu-findutils library/libtool/libltdl system/header system/header/header-audio text/gawk text/gnu-diffutils text/gnu-grep text/gnu-patch text/gnu-sed
-        sudo pkg purge-history
-        sudo pkg install --accept developer/illumos-closed developer/opensolaris/osnet 
-        sudo pkg purge-history
-        sudo pkg install --accept runtime/lua runtime/perl runtime/python runtime/ruby 
-        sudo pkg purge-history
-        sudo pkg install --accept developer/java/junit
-        sudo pkg purge-history
-        sudo pkg install --accept data/docbook text/texinfo 
-        sudo pkg purge-history
-        sudo pkg install --accept print/cups print/filter/ghostscript 
-        sudo pkg purge-history
-        sudo pkg install --accept gnome/gnome-common 
-        sudo pkg purge-history
         sudo pkg install --accept metapackages/build-essential
         sudo pkg purge-history
     - name: Install dependencies
