@@ -1041,7 +1041,7 @@ MPT_BINARY_STRUCT(GF1Layer, 47)
 
 static double PatchFreqToNote(uint32 nFreq)
 {
-	return std::log(nFreq / 2044.0) * (12.0 * 1.44269504088896340736);  // 1.0/std::log(2.0)
+	return std::log(std::max(nFreq, uint32(1)) / 2044.0) * (12.0 * 1.44269504088896340736);  // 1.0/std::log(2.0)
 }
 
 
