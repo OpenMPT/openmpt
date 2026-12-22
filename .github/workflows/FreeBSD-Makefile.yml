@@ -29,7 +29,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v7
     - name: Startup VM
-      uses: cross-platform-actions/action@db61eca8a6cb4d8310b1822dc596b86eac820d4e
+      uses: cross-platform-actions/action@v1.9.0
       with:
         architecture: x86_64
         memory: 4G
