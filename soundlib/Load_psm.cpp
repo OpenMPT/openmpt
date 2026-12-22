@@ -274,22 +274,21 @@ bool CSoundFile::ReadPSM(FileReader &file, ModLoadingFlags loadFlags)
 
 #ifdef MPT_PSM_DECRYPT
 	// CONVERT.EXE /K - I don't think any game ever used this.
-	std::vector<std::byte> decrypted;
 	if(!memcmp(fileHeader.formatID, "QUP$", 4)
 		&& !memcmp(fileHeader.fileInfoID, "OSWQ", 4))
 	{
 		if(loadFlags == onlyVerifyHeader)
 			return true;
 		file.Rewind();
-		decrypted.resize(file.GetLength());
-		file.ReadRaw(decrypted.data(), decrypted.size());
+		std::vector<uint8> decrypted;
+		file.ReadVector(decrypted, std::min(file.GetLength(), FileReader::pos_type{1 << 24}));
 		uint8 i = 0;
 		for(auto &c : decrypted)
 		{
 			c -= ++i;
 		}
-		file = FileReader(mpt::as_span(decrypted));
-		file.ReadStruct(fileHeader);
+		FileReader decryptedFile{mpt::as_span(decrypted)};
+		return ReadPSM(decryptedFile, loadFlags);
 	}
 #endif // MPT_PSM_DECRYPT
 
