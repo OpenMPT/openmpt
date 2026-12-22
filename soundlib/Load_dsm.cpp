@@ -331,6 +331,7 @@ struct DSmSampleHeader
 
 	void ConvertToMPT(ModSample &mptSmp) const
 	{
+		mptSmp.Initialize(MOD_TYPE_MOD);
 		mptSmp.nVolume = std::min(volume, uint8(64)) * 4u;
 		mptSmp.nFineTune = MOD2XMFineTune(finetune);
 		mptSmp.nLength = length;
