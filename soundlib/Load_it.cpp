@@ -2596,9 +2596,9 @@ bool CSoundFile::LoadExtendedSongProperties(FileReader &file, bool ignoreChannel
 			case MagicLE("CCOL"):
 				// Channel colors
 				{
-					const CHANNELINDEX channelsInFile = static_cast<CHANNELINDEX>(size / 4u);
-					if(!ignoreChannelCount)
-						ChnSettings.resize(std::clamp(GetNumChannels(), channelsInFile, MAX_BASECHANNELS));
+					const CHANNELINDEX channelsInFile = std::min(mpt::saturate_cast<CHANNELINDEX>(size / 4u), MAX_BASECHANNELS);
+					if(!ignoreChannelCount && channelsInFile > GetNumChannels())
+						ChnSettings.resize(channelsInFile);
 					const CHANNELINDEX numChannels = std::min(channelsInFile, GetNumChannels());
 					for(CHANNELINDEX i = 0; i < numChannels; i++)
 					{
