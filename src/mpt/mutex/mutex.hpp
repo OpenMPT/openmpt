@@ -170,6 +170,8 @@ public:
 
 #endif // MPT_MUTEX
 
+
+
 #if MPT_MUTEX_STD
 
 template <typename T>
@@ -177,19 +179,19 @@ using lock_guard = std::lock_guard<T>;
 
 #else // !MPT_MUTEX_STD
 
-// compatible with c++11 std::lock_guard, can eventually be replaced without touching any usage site
 template <typename mutex_type>
 class lock_guard {
 private:
-	mutex_type & mutex;
-
+	mutex_type & m_mutex;
 public:
-	lock_guard(mutex_type & m)
-		: mutex(m) {
-		mutex.lock();
+	explicit lock_guard(mutex_type & m)
+		: m_mutex(m) {
+		m_mutex.lock();
 	}
+	lock_guard(const lock_guard &) = delete;
+	lock_gurad & operator=(const lock_guard &) = delete;
 	~lock_guard() {
-		mutex.unlock();
+		m_mutex.unlock();
 	}
 };
 
