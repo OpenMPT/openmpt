@@ -41,7 +41,7 @@ Pattern tab:
 Sample tab
 - [Fix] <js> Fixed icon and button size mismatch in waveform view toolbar on high-DPI displays.
 - [Fix] <js> Fixed possible crash when trying to read FLAC samples containing truncated RIFF WAVE metadata, or FLAC files containing frames with fewer or more channels than the file header indicated.
-- [Fix] <js> Fixed possible crash with malformed OGG Vorbis files.
+- [Fix] <jh> Fixed possible crash with malformed OGG Vorbis files.
 - [Fix] <js> Fixed possible crash when decoding samples through Media Foundation.
 
 Instrument tab
@@ -71,7 +71,7 @@ Other formats
 - [Imp] <js> STK: Improve detection heuristics for command 0 arpeggio. Fixes "This is Funk" by Future Freak, and various other files (http://bugs.openmpt.org/view.php?id=1996).
 - [Fix] <js> AMS: A shadow instrument reference to an instrument after some other sample-less instrument caused the wrong sample data to be copied.
 - [Fix] <js> UNIC: Order list length was incorrect for modules where the pattern count and order list length didn't match up.
-- [Fix] <js> Fixed possible crash with malformed OGG Vorbis samples in MO3 and OXM files.
+- [Fix] <jh> Fixed possible crash with malformed OGG Vorbis samples in MO3 and OXM files.
 - [Fix] <js> MDL: Pattern names were not imported properly in early MDL files.
 - [Fix] <js> MED: Fixed possible crash with MED arpeggio after switching to a new instrument with tone portamento.
 - [Fix] <js> MID: In overly long MIDI files, pattern contents that would be placed past the 65536th order could overwrite previous orders, and sometimes also cause a crash.
