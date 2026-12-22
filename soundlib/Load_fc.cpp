@@ -468,7 +468,7 @@ bool CSoundFile::ReadFC(FileReader &file, ModLoadingFlags loadFlags)
 			{
 				FCSampleInfo sampleInfo;
 				sampleHeaders.Skip(4);
-				sampleHeaders.Read(sampleInfo);
+				sampleHeaders.ReadStruct(sampleInfo);
 				sampleHeaders.Skip(6);
 
 				sampleInfo.ConvertToMPT(Samples[91 + (smp * 10) + subSmp], file, true, (loadFlags & loadSampleData) != 0);
