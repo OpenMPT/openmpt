@@ -172,10 +172,26 @@ public:
 
 #if MPT_MUTEX_STD
 
+using defer_lock_t = std::defer_lock_t;
+using try_to_lock_t = std::try_to_lock_t;
+using adopt_lock_t = std::adopt_lock_t;
+
+inline constexpr mpt::defer_lock_t defer_lock{};
+inline constexpr mpt::try_to_lock_t try_to_lock{};
+inline constexpr mpt::adopt_lock_t adopt_lock{};
+
 template <typename T>
 using lock_guard = std::lock_guard<T>;
 
 #else // !MPT_MUTEX_STD
+
+struct defer_lock_t { explicit defer_lock_t() = default; };
+struct try_to_lock_t { explicit try_to_lock_t() = default; };
+struct adopt_lock_t { explicit adopt_lock_t() = default; };
+
+inline constexpr mpt::defer_lock_t defer_lock{};
+inline constexpr mpt::try_to_lock_t try_to_lock{};
+inline constexpr mpt::adopt_lock_t adopt_lock{};
 
 template <typename mutex_type>
 class lock_guard {
