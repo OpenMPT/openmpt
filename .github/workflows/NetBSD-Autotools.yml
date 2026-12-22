@@ -14,12 +14,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: '11.1', variant: 'microvm' }
-          - { version: '10.2', variant: 'default' }
-          - { version: '9.5' , variant: 'default' }
+          - { version: '11.1', architecture: 'x86-64', variant: 'microvm' }
+          - { version: '11.1', architecture: 'x86',    variant: 'default' }
+          - { version: '10.2', architecture: 'x86-64', variant: 'default' }
+          - { version: '9.5' , architecture: 'x86-64', variant: 'default' }
 
     concurrency:
-      group: ${{github.ref}}-${{github.workflow}}-${{matrix.version}}-autotools
+      group: ${{github.ref}}-${{github.workflow}}-${{matrix.version}}-${{matrix.architecture}}-autotools
       cancel-in-progress: true
 
     runs-on: ubuntu-24.04
@@ -30,7 +31,7 @@ jobs:
     - name: Startup VM
       uses: cross-platform-actions/action@v1.9.0
       with:
-        architecture: x86_64
+        architecture: ${{matrix.architecture}}
         memory: 4G
         operating_system: netbsd
         version: ${{matrix.version}}
