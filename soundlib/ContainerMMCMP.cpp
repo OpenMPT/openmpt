@@ -20,7 +20,7 @@
 OPENMPT_NAMESPACE_BEGIN
 
 
-#if 1//!defined(MPT_WITH_ANCIENT)
+#if !defined(MPT_WITH_ANCIENT)
 
 
 #ifdef MPT_ALL_LOGGING
