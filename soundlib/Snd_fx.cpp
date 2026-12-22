@@ -2554,6 +2554,7 @@ CHANNELINDEX CSoundFile::CheckNNA(CHANNELINDEX nChn, uint32 instr, int note, boo
 
 	chn.nMasterChn = nChn < GetNumChannels() ? nChn + 1 : 0;
 	chn.nCommand = CMD_NONE;
+	chn.rowCommand.Clear();
 	chn.nnaChannelAge = 0;
 	chn.nnaGeneration = ++srcChn.nnaGeneration;
 
