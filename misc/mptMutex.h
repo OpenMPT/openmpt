@@ -43,6 +43,17 @@ public:
 	}
 
 #if MPT_COMPILER_MSVC
+	_When_(return, _Acquires_lock_(mutex))
+#endif // MPT_COMPILER_MSVC
+	bool try_lock() {
+		bool result = mutex.try_lock();
+		if (result) {
+			lockCount++;
+		}
+		return result;
+	}
+
+#if MPT_COMPILER_MSVC
 	_Requires_lock_held_(mutex) _Releases_lock_(mutex)
 #endif // MPT_COMPILER_MSVC
 	void unlock()
