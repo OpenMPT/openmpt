@@ -33,9 +33,12 @@
 #include <shared_mutex>
 #include <type_traits>
 #endif
-#elif MPT_MUTEX_WIN32
+#else // !MPT_MUTEX_STD
+#include <utility>
+#endif // MPT_MUTEX_STD
+#if MPT_MUTEX_WIN32
 #include <windows.h>
-#endif // MPT_MUTEX
+#endif // MPT_MUTEX_WIN32
 
 
 
