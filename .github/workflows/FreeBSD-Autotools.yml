@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: '15.1' }
+          - { version: '15.2' }
           - { version: '14.5' }
 
     concurrency:
@@ -27,7 +27,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v7
     - name: Startup VM
-      uses: cross-platform-actions/action@v1.8.0
+      uses: cross-platform-actions/action@db61eca8a6cb4d8310b1822dc596b86eac820d4e
       with:
         architecture: x86_64
         memory: 4G
