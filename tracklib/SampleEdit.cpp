@@ -962,9 +962,7 @@ SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, uint32 newRat
 	} else
 	{
 		// Resample using built-in filters
-		uint32 functionNdx = MixFuncTable::ResamplingModeToMixFlags(mode);
-		if(smp.uFlags[CHN_16BIT]) functionNdx |= MixFuncTable::ndx16Bit;
-		if(smp.uFlags[CHN_STEREO]) functionNdx |= MixFuncTable::ndxStereo;
+		uint32 functionNdx = MixFuncTable::GetMixFunctionIndex(mode, smp.uFlags.value());
 		ModChannel chn{};
 		chn.pCurrentSample = smp.samplev();
 		chn.increment = SamplePosition::Ratio(oldRate, newRate);
