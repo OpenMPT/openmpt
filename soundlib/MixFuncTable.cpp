@@ -71,19 +71,27 @@ const MixFuncInterface Functions[6 * 16] =
 #undef BuildMixFuncTable
 
 
-ResamplingIndex ResamplingModeToMixFlags(ResamplingMode resamplingMode)
+uint32 GetMixFunctionIndex(ResamplingMode resamplingMode, FlagSet<ChannelFlags> flags)
 {
+	uint32 functionNdx = ndxNoInterpolation;
 	switch(resamplingMode)
 	{
-	case SRCMODE_NEAREST: return ndxNoInterpolation;
-	case SRCMODE_LINEAR:  return ndxLinear;
-	case SRCMODE_CUBIC:   return ndxFastSinc;
-	case SRCMODE_SINC8LP: return ndxKaiser;
-	case SRCMODE_SINC8:   return ndxFIRFilter;
-	case SRCMODE_AMIGA:   return ndxAmigaBlep;
-	default:              MPT_ASSERT_NOTREACHED();
+	case SRCMODE_NEAREST: functionNdx = ndxNoInterpolation; break;
+	case SRCMODE_LINEAR:  functionNdx = ndxLinear; break;
+	case SRCMODE_CUBIC:   functionNdx = ndxFastSinc; break;
+	case SRCMODE_SINC8LP: functionNdx = ndxKaiser; break;
+	case SRCMODE_SINC8:   functionNdx = ndxFIRFilter; break;
+	case SRCMODE_AMIGA:   functionNdx = ndxAmigaBlep; break;
+	default:              MPT_ASSERT_NOTREACHED(); break;
 	}
-	return ndxNoInterpolation;
+
+	if(flags[CHN_16BIT])
+		functionNdx |= MixFuncTable::ndx16Bit;
+	if(flags[CHN_STEREO])
+		functionNdx |= MixFuncTable::ndxStereo;
+	if(flags[CHN_FILTER])
+		functionNdx |= MixFuncTable::ndxFilter;
+	return functionNdx;
 }
 
 } // namespace MixFuncTable
