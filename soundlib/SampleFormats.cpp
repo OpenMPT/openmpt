@@ -2368,13 +2368,14 @@ bool CSoundFile::ReadITSSample(SAMPLEINDEX nSample, FileReader &file, bool rewin
 		file.ReadString<mpt::String::maybeNullTerminated>(filenameU8, strLen);
 		mpt::PathString filename = mpt::PathString::FromUTF8(filenameU8);
 
-		if(!filename.empty())
+		// rewind = true means standalone ITS file: do not allow external samples, otherwise the sample loading might recurse infinitely if the file references itself.
+		if(!filename.empty() && !rewind)
 		{
 			if(file.GetOptionalFileName())
 			{
 				filename = mpt::RelativePathToAbsolute(filename, file.GetOptionalFileName()->GetDirectoryWithDrive());
 			}
-			if(!LoadExternalSample(nSample, filename))
+			if(!LoadExternalSample(nSample, filename, false))
 			{
 				AddToLog(LogWarning, U_("Unable to load sample: ") + filename.ToUnicode());
 			}

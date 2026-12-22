@@ -2095,7 +2095,7 @@ void CSoundFile::PrecomputeSampleLoops(bool updateChannels)
 #ifdef MPT_EXTERNAL_SAMPLES
 // Load external waveform, but keep sample properties like frequency, panning, etc...
 // Returns true if the file could be loaded.
-bool CSoundFile::LoadExternalSample(SAMPLEINDEX smp, const mpt::PathString &filename)
+bool CSoundFile::LoadExternalSample(SAMPLEINDEX smp, const mpt::PathString &filename, bool allowInstrumentFormats)
 {
 	bool ok = false;
 	mpt::IO::InputFile f(filename, SettingCacheCompleteFileBeforeLoading());
@@ -2107,7 +2107,7 @@ bool CSoundFile::LoadExternalSample(SAMPLEINDEX smp, const mpt::PathString &file
 		origName = m_szNames[smp];
 
 		FileReader file = GetFileReader(f);
-		ok = ReadSampleFromFile(smp, file, false);
+		ok = ReadSampleFromFile(smp, file, false, allowInstrumentFormats);
 		if(ok)
 		{
 			// Copy over old attributes, but keep new sample data
