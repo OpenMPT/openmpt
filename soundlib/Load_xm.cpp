@@ -540,6 +540,7 @@ static bool ReadSampleData(ModSample &sample, SampleIO sampleFlags, FileReader &
 			// Header has been read, proceed to reading the sample data
 			sample.AllocateSample();
 			SmpLength offset = 0;
+			int no_progress_count = 0;
 			while((error == VORBIS__no_error || (error == VORBIS_need_more_data && dataLeft > 0))
 				&& offset < sample.nLength && sample.HasSampleData())
 			{
@@ -561,6 +562,25 @@ static bool ReadSampleData(ModSample &sample, SampleIO sampleFlags, FileReader &
 					}
 				}
 				offset += decodedSamples;
+				if((error == VORBIS_need_more_data) && (consumed == 0) && (decodedSamples == 0))
+				{
+					// No further progress possible.
+					// This can happen if the last packet is incomplete or truncated, or if the last page is corrupt.
+					break;
+				}
+				if((consumed == 0) && (decodedSamples == 0))
+				{
+					no_progress_count++;
+					// There can be up to 255 empty packets in an Ogg page, which would advance neither consumed nor decodedSamples,
+					// otherwise we are dealing with a severely corrupted file.
+					if(no_progress_count > 255)
+					{
+						break;
+					}
+				} else
+				{
+					no_progress_count = 0;
+				}
 				error = stb_vorbis_get_error(vorb);
 			}
 			stb_vorbis_close(vorb);
