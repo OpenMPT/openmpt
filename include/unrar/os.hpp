@@ -96,8 +96,10 @@
 #include <arm_neon.h>
 
 #define USE_NEON
+#if !defined(__clang__) // OPENMPT ADDITION
 #define USE_NEON_AES
 #define USE_NEON_CRC32
+#endif // OPENMPT ADDITION
 #define NEON_ALIGNMENT 16
 #endif
 
