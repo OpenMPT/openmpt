@@ -633,9 +633,12 @@ bool CSoundFile::ReadSFZInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 				if(keyStart != std::string::npos && valueStart != std::string::npos)
 				{
 					charsRead = s.find_first_of(" \t", valueStart);
-					const auto key = s.substr(keyStart, keyEnd - keyStart);
+					auto key = s.substr(keyStart, keyEnd - keyStart);
 					if(key.length() > 1 && key[0] == '$')
-						macros[std::move(key)] = s.substr(valueStart, charsRead - valueStart);
+					{
+						auto value = mpt::replace(s.substr(valueStart, charsRead - valueStart), key, std::string{});
+						macros[std::move(key)] = std::move(value);
+					}
 				} else
 				{
 					break;
