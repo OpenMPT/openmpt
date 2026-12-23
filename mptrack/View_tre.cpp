@@ -1816,7 +1816,6 @@ void CModTree::DeleteTreeItem(HTREEITEM hItem, const bool permanently)
 				if(!newSel) newSel = GetPrevSiblingItem(hItem);
 				SelectItem(newSel);
 				RefreshInstrumentLibrary();
-				SetFocus();
 			}
 		}
 		break;
@@ -1824,6 +1823,7 @@ void CModTree::DeleteTreeItem(HTREEITEM hItem, const bool permanently)
 	default:
 		break;
 	}
+	SetFocus();
 }
 
 
@@ -2495,6 +2495,7 @@ void CModTree::InstrumentLibraryChDir(mpt::PathString dir, bool isSong)
 	} else
 	{
 		Reporting::Error(MPT_CFORMAT("Unable to browse to \"{}\"")(dir), _T("Instrument Library"));
+		SetFocus();
 	}
 }
 
@@ -2679,8 +2680,11 @@ bool CModTree::CanDrop(HTREEITEM hItem, bool doDrop)
 					sequenceHint = sndFile->Order.AddSequence();
 				} else
 				{
-					if(Reporting::Confirm(_T("Replace the current orderlist?"), _T("Sequence import")) == cnfNo)
+					const bool cancel = Reporting::Confirm(_T("Replace the current orderlist?"), _T("Sequence import")) == cnfNo;
+					SetFocus();
+					if(cancel)
 						return false;
+
 					sequenceHint = 0;
 				}
 				sndFile->Order().resize(std::min(sndFile->GetModSpecifications().ordersMax, origSeq.GetLength()), PATTERNINDEX_INVALID);
@@ -3861,6 +3865,7 @@ void CModTree::InsertOrDupItem(bool insert)
 			}
 		}
 	}
+	SetFocus();
 }
 
 
@@ -4071,6 +4076,7 @@ void CModTree::OnReloadItem()
 		{
 			pModDoc->GetSampleUndo().RemoveLastUndoStep(smpID);
 			Reporting::Error(_T("Unable to load sample:\n") + sndFile.GetSamplePath(smpID).AsNative());
+			SetFocus();
 		} else
 		{
 			if(!sndFile.GetSample(smpID).uFlags[SMP_KEEPONDISK])
