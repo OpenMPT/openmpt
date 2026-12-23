@@ -1034,16 +1034,17 @@ std::vector<GetLengthType> CSoundFile::GetLength(enmGetLengthResetMode adjustMod
 					NoteChange(chn, m.note, porta);
 					memory.chnSettings[nChn].incChanged = true;
 
-					if((m.command == CMD_MODCMDEX || m.command == CMD_S3MCMDEX) && (m.param & 0xF0) == 0xD0 && paramLo < numTicks)
+					const uint32 numTicksWithoutLoops = playState.m_nMusicSpeed + tickDelay;
+					if((m.command == CMD_MODCMDEX || m.command == CMD_S3MCMDEX) && (m.param & 0xF0) == 0xD0 && paramLo < numTicksWithoutLoops)
 					{
 						startTick = paramLo;
-					} else if(m.command == CMD_DELAYCUT && paramHi < numTicks)
+					} else if(m.command == CMD_DELAYCUT && paramHi < numTicksWithoutLoops)
 					{
 						startTick = paramHi;
 					}
 					if(rowDelay > 1 && startTick != 0 && (GetType() & (MOD_TYPE_S3M | MOD_TYPE_IT | MOD_TYPE_MPT)))
 					{
-						startTick += (playState.m_nMusicSpeed + tickDelay) * (rowDelay - 1);
+						startTick += numTicksWithoutLoops * (rowDelay - 1);
 					}
 					if(!porta) memory.chnSettings[nChn].ticksToRender = 0;
 
