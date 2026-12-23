@@ -520,9 +520,10 @@ bool CSoundFile::ReadDBM(FileReader &file, ModLoadingFlags loadFlags)
 				if(!ch)
 				{
 					// End Of Row
-					for(const auto &cmd : lostGlobalCommands)
+					// Insert lost commands from last to first encountered so that the last command of same type "wins"
+					for(auto cmd = lostGlobalCommands.crbegin(); cmd != lostGlobalCommands.crend(); cmd++)
 					{
-						Patterns[pat].WriteEffect(EffectWriter(cmd.first, cmd.second).Row(row));
+						Patterns[pat].WriteEffect(EffectWriter(cmd->first, cmd->second).Row(row));
 					}
 					lostGlobalCommands.clear();
 
@@ -577,7 +578,7 @@ bool CSoundFile::ReadDBM(FileReader &file, ModLoadingFlags loadFlags)
 
 					const auto lostCommand = m.FillInTwoCommands(cmd1, param1, cmd2, param2, true);
 					if(ModCommand::IsGlobalCommand(lostCommand.first, lostCommand.second))
-						lostGlobalCommands.insert(lostGlobalCommands.begin(), lostCommand);  // Insert at front so that the last command of same type "wins"
+						lostGlobalCommands.push_back(lostCommand);
 
 #ifdef MODPLUG_TRACKER
 					m.ExtendedMODtoS3MEffect();
