@@ -231,8 +231,12 @@ inline mpt::chrono::system_clock::time_point system_from_local(mpt::Date::Local 
 #if defined(MODPLUG_TRACKER)
 		if(mpt::OS::Windows::IsWine())
 		{
-			// <https://bugs.openmpt.org/view.php?id=1933>
-			throw std::runtime_error("zoned_time is blacklisted on Wine");
+			std::optional<mpt::OS::Wine::VersionContext> wineVersionContext = mpt::OS::Wine::VersionContext::Current();
+			if(!wineVersionContext || wineVersionContext->IsBefore(mpt::osinfo::windows::wine::version{11, 5, 0}))
+			{
+				// <https://bugs.openmpt.org/view.php?id=1933>
+				throw std::runtime_error("zoned_time is blacklisted on Wine");
+			}
 		}
 #endif
 		std::chrono::time_point<std::chrono::local_t, std::chrono::system_clock::duration> local_tp =
@@ -265,8 +269,12 @@ inline mpt::Date::Local local_from_system(mpt::chrono::system_clock::time_point 
 #if defined(MODPLUG_TRACKER)
 		if(mpt::OS::Windows::IsWine())
 		{
-			// <https://bugs.openmpt.org/view.php?id=1933>
-			throw std::runtime_error("zoned_time is blacklisted on Wine");
+			std::optional<mpt::OS::Wine::VersionContext> wineVersionContext = mpt::OS::Wine::VersionContext::Current();
+			if(!wineVersionContext || wineVersionContext->IsBefore(mpt::osinfo::windows::wine::version{11, 5, 0}))
+			{
+				// <https://bugs.openmpt.org/view.php?id=1933>
+				throw std::runtime_error("zoned_time is blacklisted on Wine");
+			}
 		}
 #endif
 		std::chrono::zoned_time local_tp{ std::chrono::current_zone(), tp };

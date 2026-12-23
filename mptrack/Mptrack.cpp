@@ -677,8 +677,12 @@ CTrackApp::~CTrackApp()
 #if defined(MODPLUG_TRACKER)
 		if(mpt::OS::Windows::IsWine())
 		{
-			// <https://bugs.openmpt.org/view.php?id=1933>
-			throw std::runtime_error("zoned_time is blacklisted on Wine");
+			std::optional<mpt::OS::Wine::VersionContext> wineVersionContext = mpt::OS::Wine::VersionContext::Current();
+			if(!wineVersionContext || wineVersionContext->IsBefore(mpt::osinfo::windows::wine::version{11, 5, 0}))
+			{
+				// <https://bugs.openmpt.org/view.php?id=1933>
+				throw std::runtime_error("zoned_time is blacklisted on Wine");
+			}
 		}
 #endif
 		std::chrono::get_tzdb_list().~tzdb_list();
