@@ -271,6 +271,7 @@ bool CSoundFile::ReadVorbisSample(SAMPLEINDEX sample, FileReader &file)
 	{
 		return false;
 	}
+	int no_progress_count = 0;
 	while((error == VORBIS__no_error || (error == VORBIS_need_more_data && dataLeft > 0)))
 	{
 		int frame_channels = 0;
@@ -295,6 +296,25 @@ bool CSoundFile::ReadVorbisSample(SAMPLEINDEX sample, FileReader &file)
 			}
 		}
 		error = stb_vorbis_get_error(vorb);
+		if((error == VORBIS_need_more_data) && (consumed == 0) && (decodedSamples == 0))
+		{
+			// No further progress possible.
+			// This can happen if the last packet is incomplete or truncated, or if the last page is corrupt.
+			break;
+		}
+		if((consumed == 0) && (decodedSamples == 0))
+		{
+			no_progress_count++;
+			// There can be up to 255 empty packets in an Ogg page, which would advance neither consumed nor decodedSamples,
+			// otherwise we are dealing with a severely corrupted file.
+			if(no_progress_count > 255)
+			{
+				break;
+			}
+		} else
+		{
+			no_progress_count = 0;
+		}
 	}
 	stb_vorbis_close(vorb);
 
