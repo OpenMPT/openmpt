@@ -1360,6 +1360,9 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 		if(!order.empty())
 			order.push_back(ModSequence::GetIgnoreIndex());
 
+		if(order.GetLength() >= MAX_ORDERS)
+			break;
+
 		for(auto &pos : seqPositions)
 		{
 			// before checking the map, apply the sequence transpose value
@@ -1899,9 +1902,11 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 
 				Patterns[patternIndex].WriteEffect(EffectWriter(CMD_SPEED, static_cast<uint8>(pos.speed)).Row(0).RetryNextRow());
 			}
-			order.insert(order.GetLength(), std::max(pos.loopNum.get(), uint16(1)), patternIndex);
 			// Undo transpose tweak
 			pos.transpose -= seq.transpose;
+
+			if(!order.insert(order.GetLength(), std::max(pos.loopNum.get(), uint16(1)), patternIndex))
+				break;
 		}
 	}
 
