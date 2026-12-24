@@ -1002,7 +1002,7 @@ bool CSoundFile::ReadMED(FileReader &file, ModLoadingFlags loadFlags)
 							&& otherPlug.pluginData == mixPlug.pluginData)
 						{
 							ins.nMixPlug = p + 1;
-							mpt::reconstruct(mixPlug);
+							Clear(mixPlug);
 							break;
 						}
 					}
