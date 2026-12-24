@@ -1281,7 +1281,7 @@ bool CSoundFile::ReadMED(FileReader &file, ModLoadingFlags loadFlags)
 							&& otherPlug.pluginData == mixPlug.pluginData)
 						{
 							instr.nMixPlug = p + 1;
-							mixPlug = {};
+							mpt::reconstruct(mixPlug);
 							break;
 						}
 					}
@@ -1434,7 +1434,7 @@ bool CSoundFile::ReadMED(FileReader &file, ModLoadingFlags loadFlags)
 
 			for(uint16 section : sections)
 			{
-				if(section >= header.numPlaySeqs)
+				if(section >= header.numPlaySeqs || order.size() >= MAX_ORDERS)
 					continue;
 
 				file.Seek(header.playSeqTableOffset + section * 4);
@@ -1449,9 +1449,9 @@ bool CSoundFile::ReadMED(FileReader &file, ModLoadingFlags loadFlags)
 
 				const size_t orderStart = order.size();
 				size_t readOrders = playSeq.length;
+				LimitMax(readOrders, MAX_ORDERS - orderStart);
 				if(!file.CanRead(readOrders))
 					LimitMax(readOrders, file.BytesLeft());
-				LimitMax(readOrders, ORDERINDEX_MAX);
 
 				order.reserve(orderStart + readOrders);
 				for(size_t ord = 0; ord < readOrders; ord++)
