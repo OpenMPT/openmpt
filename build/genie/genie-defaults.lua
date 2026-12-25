@@ -111,15 +111,27 @@
 			configuration {}
 			configuration { "x32" }
 				defines { "NTDDI_VERSION=0x0A000000" }
+				local action = premake.action.current()
+				action.vstudio.windowsTargetPlatformVersion = "10.0.19041.0"
+				action.vstudio.windowsTargetPlatformMinVersion = "10.0.10240.0"
 			configuration {}
 			configuration { "x64" }
 				defines { "NTDDI_VERSION=0x0A000000" }
+				local action = premake.action.current()
+				action.vstudio.windowsTargetPlatformVersion = "10.0.19041.0"
+				action.vstudio.windowsTargetPlatformMinVersion = "10.0.10240.0"
 			configuration {}
 			configuration { "ARM" }
 				defines { "NTDDI_VERSION=0x0A000000" }
+				local action = premake.action.current()
+				action.vstudio.windowsTargetPlatformVersion = "10.0.19041.0"
+				action.vstudio.windowsTargetPlatformMinVersion = "10.0.10240.0"
 			configuration {}
 			configuration { "ARM64" }
 				defines { "NTDDI_VERSION=0x0A000004" }
+				local action = premake.action.current()
+				action.vstudio.windowsTargetPlatformVersion = "10.0.19041.0"
+				action.vstudio.windowsTargetPlatformMinVersion = "10.0.16299.0"
 			configuration {}
 		end
 
