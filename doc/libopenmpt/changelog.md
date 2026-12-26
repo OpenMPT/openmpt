@@ -7,6 +7,9 @@ is just a high-level summary.
 
 ### libopenmpt 0.8.12-pre
 
+ *  minimp3: Update to commit 43ca0d8b20ff6a03c69de11f355364fc290c0cb7
+    (2026-12-25).
+
 ### libopenmpt 0.8.11 (2026-12-20)
 
  *  [**Sec**] MO3: When building with libvorbis, shared OGG sample headers could
