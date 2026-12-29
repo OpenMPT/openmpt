@@ -99,6 +99,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWnd)
 	ON_WM_SHOWWINDOW()
 	ON_WM_ACTIVATEAPP()
 	ON_WM_ACTIVATE()
+	ON_WM_SETTINGCHANGE()
 
 	ON_MESSAGE(WM_DPICHANGED, &CMainFrame::OnDPIChanged)
 
@@ -296,6 +297,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	m_hIcon = theApp.LoadIcon(IDR_MAINFRAME);
 
 	RecreateImageLists();
+	HighDPISupport::CreateGUIFont(m_hGUIFont, m_hWnd);
 
 	penDarkGray = ::CreatePen(PS_SOLID, 0, GetSysColor(COLOR_BTNSHADOW));
 	penGray99 = ::CreatePen(PS_SOLID, 0, RGB(0x99, 0x99, 0x99));
@@ -353,9 +355,29 @@ LRESULT CMainFrame::OnDPIChanged(WPARAM, LPARAM suggestedRect)
 	auto result = Default();
 
 	RecreateImageLists();
+	HighDPISupport::CreateGUIFont(m_hGUIFont, m_hWnd);
 	SetupStatusBarSizes();
 	m_wndTree.RecalcLayout();
 	return result;
+}
+
+
+void CMainFrame::OnSettingChange(UINT flags, LPCTSTR section)
+{
+	CMDIFrameWnd::OnSettingChange(flags, section);
+	UpdateDarkMode();
+}
+
+
+void CMainFrame::UpdateDarkMode()
+{
+	if(!DarkMode::Update(TrackerSettings::Instance().darkMode))
+		return;
+	// Some icons have different colors in dark mode
+	RecreateImageLists();
+	m_wndToolBar.SendMessage(WM_DPICHANGED_AFTERPARENT);
+	RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+	PostMessage(WM_MOD_INVALIDATEPATTERNS, HINT_MPTOPTIONS);
 }
 
 
@@ -374,8 +396,6 @@ void CMainFrame::RecreateImageLists()
 	m_EnvelopeIcons.Create(IDB_ENVTOOLBAR, 20, 18, ENVIMG_NUMIMAGES, 1, dc, scaling, false, envelopeIconsInvert);
 	m_SampleIcons.Create(IDB_SMPTOOLBAR, 20, 18, SAMPLEIMG_NUMIMAGES, 1, dc, scaling, false);
 	ReleaseDC(dc);
-
-	HighDPISupport::CreateGUIFont(m_hGUIFont, m_hWnd);
 }
 
 
@@ -2151,6 +2171,7 @@ void CMainFrame::OnViewOptions()
 #endif // MPT_ENABLE_UPDATE
 	m_bOptionsLocked = false;
 	m_wndTree.OnOptionsChanged();
+	UpdateDarkMode();
 }
 
 

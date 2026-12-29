@@ -10,6 +10,7 @@
 
 #include "stdafx.h"
 #include "ColorPickerButton.h"
+#include "DarkMode.h"
 #include "HighDPISupport.h"
 #include "Sndfile.h"
 
@@ -81,6 +82,7 @@ std::optional<COLORREF> ColorPickerButton::PickColor(mpt::span<COLORREF> colors,
 		colors[i] = (col++)->first;
 	}
 
+	DarkMode::CommonDialogScope darkMode;
 	CColorDialog dlg;
 	dlg.m_cc.hwndOwner = m_hWnd;
 	dlg.m_cc.rgbResult = m_color;
@@ -102,10 +104,10 @@ void ColorPickerButton::DrawItem(DRAWITEMSTRUCT *dis)
 		return;
 	HDC hdc = dis->hDC;
 	CRect rect = dis->rcItem;
-	::DrawEdge(hdc, rect, (dis->itemState & ODS_SELECTED) ? BDR_SUNKENINNER : BDR_RAISEDINNER, BF_RECT | BF_ADJUST);
+	DarkMode::DrawEdge(hdc, rect, (dis->itemState & ODS_SELECTED) ? BDR_SUNKENINNER : BDR_RAISEDINNER, BF_RECT | BF_ADJUST);
 	if(m_color == ModChannelSettings::INVALID_COLOR || (dis->itemState & ODS_DISABLED))
 	{
-		::FillRect(hdc, rect, GetSysColorBrush(COLOR_BTNFACE));
+		::FillRect(hdc, rect, DarkMode::GetSysColorBrush(COLOR_BTNFACE));
 	} else
 	{
 		::SetDCBrushColor(hdc, m_color);

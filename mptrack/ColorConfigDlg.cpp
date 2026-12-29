@@ -11,6 +11,7 @@
 #include "stdafx.h"
 #include "ColorConfigDlg.h"
 #include "ColorSchemes.h"
+#include "DarkMode.h"
 #include "FileDialog.h"
 #include "HighDPISupport.h"
 #include "Mainfrm.h"
@@ -40,6 +41,7 @@ public:
 		uint32 dpi = ::GetDeviceCaps(dc, LOGPIXELSX);
 		::ReleaseDC(nullptr, dc);
 		m_cf.lpLogFont->lfHeight = -MulDiv(m_cf.lpLogFont->lfHeight, dpi, 720);
+		DarkMode::CommonDialogScope darkMode;
 		return CFontDialog::DoModal();
 	}
 };
@@ -454,8 +456,8 @@ void COptionsColors::OnDrawItem(int nIdCtl, LPDRAWITEMSTRUCT lpdis)
 	case 9:
 	case 10:
 		p[0] = rgb2quad(CustomColors[MODCOLOR_BACKSAMPLE]);
-		p[7] = rgb2quad(GetSysColor(COLOR_BTNFACE));
-		p[8] = rgb2quad(GetSysColor(COLOR_BTNSHADOW));
+		p[7] = rgb2quad(DarkMode::GetSysColor(COLOR_BTNFACE));
+		p[8] = rgb2quad(DarkMode::GetSysColor(COLOR_BTNSHADOW));
 		p[10] = rgb2quad(CustomColors[MODCOLOR_SAMPLE_LOOPMARKER]);
 		p[11] = rgb2quad(CustomColors[MODCOLOR_SAMPLE_CUEPOINT]);
 		p[14] = rgb2quad(CustomColors[MODCOLOR_SAMPLE_SUSTAINMARKER]);
@@ -470,7 +472,7 @@ void COptionsColors::OnDrawItem(int nIdCtl, LPDRAWITEMSTRUCT lpdis)
 
 	CRect rect = lpdis->rcItem;
 	HDC hdc = lpdis->hDC;
-	::DrawEdge(hdc, rect, BDR_SUNKENINNER, BF_RECT | BF_ADJUST);
+	DarkMode::DrawEdge(hdc, rect, BDR_SUNKENINNER, BF_RECT | BF_ADJUST);
 	StretchDIBits(	hdc,
 					rect.left,
 					rect.top,
@@ -509,6 +511,7 @@ void COptionsColors::SelectColor(int colorIndex)
 	cc.lCustData = 0;
 	cc.lpfnHook = nullptr;
 	cc.lpTemplateName = nullptr;
+	DarkMode::CommonDialogScope darkMode;
 	if(::ChooseColor(&cc))
 	{
 		color = cc.rgbResult;

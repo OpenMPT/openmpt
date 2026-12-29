@@ -14,6 +14,7 @@
 #include "AutoSaver.h"
 #include "Childfrm.h"
 #include "CloseMainDialog.h"
+#include "DarkMode.h"
 #include "DialogBase.h"
 #include "ExceptionHandler.h"
 #include "FileDialog.h"
@@ -1458,6 +1459,8 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 		break;
 	}
 
+	DarkMode::Initialize(TrackerSettings::Instance().darkMode);
+
 	// create main MDI Frame window
 	CMainFrame *pMainFrame = new CMainFrame();
 	if(!pMainFrame->LoadFrame(IDR_MAINFRAME))
@@ -2152,16 +2155,19 @@ int DrawTextT(HDC hdc, const char *lpchText, int cchText, LPRECT lprc, UINT form
 template<typename Tchar>
 static void DrawButtonRectImpl(HDC hdc, int lineWidth, HFONT font, CRect rect, const Tchar *text, bool disabled, bool pushed, DWORD textFlags, uint32 topMargin)
 {
-	if(lineWidth != 1)
+	if(lineWidth != 1 && DarkMode::IsActive())
+	{
+		DarkMode::DrawEdge(hdc, rect, pushed ? BDR_SUNKENOUTER : BDR_RAISEDOUTER, BF_RECT | BF_MIDDLE);
+	} else if(lineWidth != 1)
 	{
 		// Draw "real" buttons in Hi-DPI mode
 		DrawFrameControl(hdc, rect, DFC_BUTTON, pushed ? (DFCS_PUSHED | DFCS_BUTTONPUSH) : DFCS_BUTTONPUSH);
 	} else
 	{
-		const auto colorHighlight = GetSysColor(COLOR_BTNHIGHLIGHT), colorShadow = GetSysColor(COLOR_BTNSHADOW);
+		const auto colorHighlight = DarkMode::GetSysColor(COLOR_BTNHIGHLIGHT), colorShadow = DarkMode::GetSysColor(COLOR_BTNSHADOW);
 		auto oldpen = SelectPen(hdc, GetStockObject(DC_PEN));
 		::SetDCPenColor(hdc, pushed ? colorShadow : colorHighlight);
-		::FillRect(hdc, rect, GetSysColorBrush(COLOR_BTNFACE));
+		::FillRect(hdc, rect, DarkMode::GetSysColorBrush(COLOR_BTNFACE));
 		::MoveToEx(hdc, rect.left, rect.bottom - 1, nullptr);
 		::LineTo(hdc, rect.left, rect.top);
 		::LineTo(hdc, rect.right - 1, rect.top);
@@ -2179,7 +2185,7 @@ static void DrawButtonRectImpl(HDC hdc, int lineWidth, HFONT font, CRect rect, c
 			rect.top += lineWidth;
 			rect.left += lineWidth;
 		}
-		::SetTextColor(hdc, GetSysColor(disabled ? COLOR_GRAYTEXT : COLOR_BTNTEXT));
+		::SetTextColor(hdc, DarkMode::GetSysColor(disabled ? COLOR_GRAYTEXT : COLOR_BTNTEXT));
 		::SetBkMode(hdc, TRANSPARENT);
 		rect.top += topMargin;
 		auto oldFont = SelectFont(hdc, font);

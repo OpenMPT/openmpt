@@ -12,6 +12,7 @@
 
 #include "openmpt/all/BuildSettings.hpp"
 #include "AccessibleControls.h"
+#include "DarkMode.h"
 
 OPENMPT_NAMESPACE_BEGIN
 
@@ -20,7 +21,7 @@ class COptionsGeneral: public CPropertyPage
 protected:
 	CEdit m_defaultArtist;
 	CComboBox m_defaultTemplate, m_defaultFormat;
-	CCheckListBox m_CheckList;
+	DarkMode::CheckListBox m_CheckList;
 	AccessibleButton m_templateBrowseButton;
 
 public:

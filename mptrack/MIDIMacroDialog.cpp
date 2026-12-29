@@ -10,6 +10,7 @@
 
 #include "stdafx.h"
 #include "MIDIMacroDialog.h"
+#include "DarkMode.h"
 #include "HighDPISupport.h"
 #include "Mptrack.h"
 #include "Reporting.h"
@@ -174,6 +175,8 @@ void CMidiMacroSetup::UpdateMacroList(int macro)
 
 	CString s;
 	const int selectedMacro = m_CbnSFx.GetCurSel();
+	const COLORREF selectedColor = DarkMode::IsActive() ? RGB(64, 64, 104) : RGB(200, 200, 225);
+	const COLORREF normalColor = DarkMode::IsActive() ? DarkMode::GetSysColor(COLOR_WINDOW) : RGB(245, 245, 245);
 
 	for(int m = start; m <= end; m++)
 	{
@@ -183,7 +186,7 @@ void CMidiMacroSetup::UpdateMacroList(int macro)
 
 		// Macro value:
 		m_EditMacro[m].Value.SetWindowText(mpt::ToCString(mpt::Charset::ASCII, static_cast<std::string>(m_MidiCfg.SFx[m])));
-		m_EditMacro[m].Value.SetBackColor(m == selectedMacro ? RGB(200, 200, 225) : RGB(245, 245, 245));
+		m_EditMacro[m].Value.SetBackColor(m == selectedMacro ? selectedColor : normalColor);
 
 		// Macro Type:
 		const ParameteredMacro macroType = m_MidiCfg.GetParameteredMacroType(m);
@@ -198,7 +201,7 @@ void CMidiMacroSetup::UpdateMacroList(int macro)
 			break;
 		}
 		m_EditMacro[m].Type.SetWindowText(s);
-		m_EditMacro[m].Type.SetBackColor(m == selectedMacro ? RGB(200,200,225) : RGB(245,245,245));
+		m_EditMacro[m].Type.SetBackColor(m == selectedMacro ? selectedColor : normalColor);
 
 		// Param details button:
 		m_EditMacro[m].ShowAll.ShowWindow((macroType == kSFxPlugParam) ? SW_SHOW : SW_HIDE);

@@ -10,6 +10,7 @@
 
 #include "stdafx.h"
 #include "ColourEdit.h"
+#include "DarkMode.h"
 
 
 OPENMPT_NAMESPACE_BEGIN
@@ -20,7 +21,7 @@ OPENMPT_NAMESPACE_BEGIN
 
 CColourEdit::CColourEdit()
 {
-	m_crText = RGB(0, 0, 0);  //default text color
+	m_crText = DarkMode::IsActive() ? DarkMode::GetSysColor(COLOR_WINDOWTEXT) : RGB(0, 0, 0);  //default text color
 }
 
 CColourEdit::~CColourEdit()
@@ -50,6 +51,7 @@ HBRUSH CColourEdit::CtlColor(CDC *pDC, UINT nCtlColor)
 
 void CColourEdit::SetBackColor(COLORREF rgb)
 {
+	DarkMode::KeepCustomColors(m_hWnd);
 	m_crBackGnd = rgb;					//set background color ref (used for text's background)
 	if(m_brBackGnd.GetSafeHandle())  //free brush
 		m_brBackGnd.DeleteObject();

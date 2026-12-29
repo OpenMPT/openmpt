@@ -10,6 +10,7 @@
 
 #include "stdafx.h"
 #include "Mainbar.h"
+#include "DarkMode.h"
 #include "HighDPISupport.h"
 #include "ImageLists.h"
 #include "InputHandler.h"
@@ -1481,7 +1482,7 @@ void CModTreeBar::OnNcPaint()
 	{
 		CDC *pDC = GetWindowDC();
 		HDC hdc = pDC->m_hDC;
-		FillRect(hdc, &rect, GetSysColorBrush(COLOR_BTNFACE));
+		FillRect(hdc, &rect, DarkMode::GetSysColorBrush(COLOR_BTNFACE));
 		ReleaseDC(pDC);
 	}
 }

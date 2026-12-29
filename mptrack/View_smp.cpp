@@ -14,6 +14,7 @@
 #include "Childfrm.h"
 #include "Clipboard.h"
 #include "Ctrl_smp.h"
+#include "DarkMode.h"
 #include "dlg_misc.h"  // CInputDlg
 #include "Dlsbank.h"
 #include "Globals.h"
@@ -1160,8 +1161,8 @@ void CViewSample::OnDraw(CDC *pDC)
 		const TimelineFormat format = TrackerSettings::Instance().sampleEditorTimelineFormat;
 		CRect timeline = rcClient;
 		timeline.bottom = timeline.top + timelineHeight + 1;
-		m_offScreenDC.DrawEdge(timeline, EDGE_ETCHED, BF_MIDDLE | BF_BOTTOM);
-		m_offScreenDC.SetTextColor(GetSysColor(COLOR_BTNTEXT));
+		DarkMode::DrawEdge(m_offScreenDC, timeline, EDGE_ETCHED, BF_MIDDLE | BF_BOTTOM);
+		m_offScreenDC.SetTextColor(DarkMode::GetSysColor(COLOR_BTNTEXT));
 		m_offScreenDC.SetBkMode(TRANSPARENT);
 		if(!m_timelineUnit)
 			m_timelineUnit = 1;
@@ -1220,7 +1221,7 @@ void CViewSample::OnDraw(CDC *pDC)
 						rect.top = timelineHeight / 2;
 					else
 						rect.top = timelineHeight - timelineHeight / 4;
-					m_offScreenDC.DrawEdge(rect, EDGE_ETCHED, BF_LEFT);
+					DarkMode::DrawEdge(m_offScreenDC, rect, EDGE_ETCHED, BF_LEFT);
 				}
 				rc.bottom = timelineHeight / 2;
 				rc.left += textOffset;
@@ -1643,9 +1644,9 @@ UINT CViewSample::GetNcButtonAtPoint(CPoint point, CRect *outRect) const
 void CViewSample::DrawNcButton(CDC *pDC, UINT nBtn)
 {
 	CRect rect;
-	COLORREF crHi = GetSysColor(COLOR_3DHILIGHT);
-	COLORREF crDk = GetSysColor(COLOR_3DSHADOW);
-	COLORREF crFc = GetSysColor(COLOR_3DFACE);
+	COLORREF crHi = DarkMode::GetSysColor(COLOR_3DHILIGHT);
+	COLORREF crDk = DarkMode::GetSysColor(COLOR_3DSHADOW);
+	COLORREF crFc = DarkMode::GetSysColor(COLOR_3DFACE);
 	COLORREF c1, c2;
 
 	const bool flat = (TrackerSettings::Instance().patternSetup & PatternSetup::FlatToolbarButtons);
@@ -1726,11 +1727,11 @@ void CViewSample::OnNcPaint()
 			// Shadow
 			auto shadowRect = rect;
 			shadowRect.top = shadowRect.bottom - 1;
-			pDC->FillSolidRect(&shadowRect, GetSysColor(COLOR_BTNSHADOW));
+			pDC->FillSolidRect(&shadowRect, DarkMode::GetSysColor(COLOR_BTNSHADOW));
 		}
 		rect.bottom--;
 		if(rect.top < rect.bottom)
-			pDC->FillSolidRect(&rect, GetSysColor(COLOR_BTNFACE));
+			pDC->FillSolidRect(&rect, DarkMode::GetSysColor(COLOR_BTNFACE));
 		if(rect.top + 2 < rect.bottom)
 		{
 			for (UINT i=0; i<SMP_LEFTBAR_BUTTONS; i++)

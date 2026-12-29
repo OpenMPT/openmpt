@@ -14,6 +14,7 @@
 #include "AbstractVstEditor.h"
 #include "Childfrm.h"
 #include "Ctrl_gen.h"
+#include "DarkMode.h"
 #include "EffectVis.h"
 #include "Globals.h"
 #include "InputHandler.h"
@@ -246,7 +247,7 @@ void CViewGlobals::OnInitialUpdate()
 	m_nLockCount = 0;
 
 	// Use tab background color rather than regular dialog background color (required for Aero/etc. where they are not the same color)
-	EnableThemeDialogTexture(m_hWnd, ETDT_ENABLETAB);
+	EnableThemeDialogTexture(m_hWnd, DarkMode::IsActive() ? ETDT_DISABLE : ETDT_ENABLETAB);
 }
 
 
@@ -330,6 +331,14 @@ void CViewGlobals::UpdateView(UpdateHint hint, CObject *pObject)
 	const CSoundFile &sndFile = pModDoc->GetSoundFile();
 	const GeneralHint genHint = hint.ToType<GeneralHint>();
 	const PluginHint plugHint = hint.ToType<PluginHint>();
+	if(hint.GetType()[HINT_MPTOPTIONS])
+	{
+		// Dark mode may have been toggled
+		EnableThemeDialogTexture(m_hWnd, DarkMode::IsActive() ? ETDT_DISABLE : ETDT_ENABLETAB);
+		// Track bars cache their background
+		SendMessageToDescendants(WM_SYSCOLORCHANGE);
+		Invalidate();
+	}
 	if(!genHint.GetType()[HINT_MODTYPE | HINT_MODCHANNELS]
 		&& !plugHint.GetType()[HINT_MIXPLUGINS | HINT_PLUGINNAMES | HINT_PLUGINPARAM])
 	{

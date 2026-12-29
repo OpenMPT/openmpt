@@ -2625,5 +2625,7 @@ inline constexpr ColorScheme ColorSchemes[] =
 },
 };
 
+// Used instead of the default colors if OpenMPT is started for the first time in dark mode: Blue (FT2)
+inline constexpr const ColorScheme &DefaultDarkColorScheme = ColorSchemes[0];
 
 OPENMPT_NAMESPACE_END

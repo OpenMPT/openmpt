@@ -14,6 +14,7 @@
 #include "Ctrl_ins.h"
 #include "Ctrl_pat.h"
 #include "Ctrl_smp.h"
+#include "DarkMode.h"
 #include "Globals.h"
 #include "HighDPISupport.h"
 #include "Mainfrm.h"
@@ -52,6 +53,26 @@ BEGIN_MESSAGE_MAP(CChildFrame, CMDIChildWnd)
 	ON_MESSAGE(WM_MOD_INSTRSELECTED,      &CChildFrame::OnInstrumentSelected)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
+
+
+void CChildFrame::SplitterWnd::OnDrawSplitter(CDC *dc, ESplitType type, const CRect &rect)
+{
+	// MFC caches the light system colors internally
+	if(!dc || !DarkMode::IsActive())
+	{
+		CSplitterWnd::OnDrawSplitter(dc, type, rect);
+		return;
+	}
+	if(type == splitBorder)
+	{
+		CRect border = rect;
+		DarkMode::DrawEdge(*dc, border, EDGE_SUNKEN, BF_RECT);
+	} else
+	{
+		dc->FillSolidRect(rect, DarkMode::GetSysColor(COLOR_BTNFACE));
+	}
+}
+
 
 CChildFrame *CChildFrame::m_lastActiveFrame = nullptr;
 int CChildFrame::glMdiOpenCount = 0;
