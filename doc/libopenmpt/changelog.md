@@ -7,8 +7,8 @@ is just a high-level summary.
 
 ### libopenmpt 0.7.24-pre
 
- *  minimp3: Update to commit 43ca0d8b20ff6a03c69de11f355364fc290c0cb7
-    (2026-12-25).
+ *  minimp3: Update to commit e73087afd1ffbdb66ae22598d419fee8ec667163
+    (2026-12-31).
 
 ### libopenmpt 0.7.23 (2026-12-20)
 
