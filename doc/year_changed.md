@@ -15,6 +15,7 @@ Things to update when the year has changed
  *  `libopenmpt/in_openmpt/in_openmpt.cpp` (1 occurrence)
  *  `contrib/libmodplug-0.8.8.5/LICENSE` (1 occurrence)
  *  `contrib/libmodplug-0.8.9.0/LICENSE` (1 occurrence)
+ *  `contrib/libmodplug-0.8.9.2/LICENSE` (1 occurrence)
  *  [https://wiki.openmpt.org/Manual:_Acknowledgments](https://wiki.openmpt.org/Manual:_Acknowledgments)
  *  [https://lib.openmpt.org/libopenmpt/license/](https://lib.openmpt.org/libopenmpt/license/)
 
