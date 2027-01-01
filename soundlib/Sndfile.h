@@ -477,7 +477,6 @@ private:
 	Enum<MODTYPE> m_nType;
 	ModContainerType m_ContainerType = ModContainerType::None;
 public:
-	SAMPLEINDEX m_nSamples = 0;
 	INSTRUMENTINDEX m_nInstruments = 0;
 	uint32 m_nDefaultGlobalVolume;
 	FlagSet<SongFlags> m_SongFlags;
@@ -520,14 +519,14 @@ public:
 	CPatternContainer Patterns;
 	ModSequenceSet Order;  // Pattern sequences (order lists)
 protected:
-	ModSample Samples[MAX_SAMPLES];
+	std::vector<ModSample> Samples;  // Must only be resized through SetNumSamples/AddSamples/ChangeNumSamples!
 public:
-	ModInstrument *Instruments[MAX_INSTRUMENTS];  // Instrument Headers
+	std::array<ModInstrument *, MAX_INSTRUMENTS> Instruments;  // Instrument Headers
 	InstrumentSynth::Events m_globalScript;
 	MIDIMacroConfig m_MidiCfg;                    // MIDI Macro config table
 	std::array<SNDMIXPLUGIN, MAX_MIXPLUGINS> m_MixPlugins;  // Mix plugins
 	uint32 m_loadedPlugins = 0;                             // Not a PLUGINDEX because number of loaded plugins may exceed MAX_MIXPLUGINS during MIDI conversion
-	mpt::charbuf<MAX_SAMPLENAME> m_szNames[MAX_SAMPLES];  // Sample names
+	std::vector<mpt::charbuf<MAX_SAMPLENAME>> m_szNames;    // Sample names - Must only be resized through SetNumSamples/AddSamples/ChangeNumSamples!
 
 	Version m_dwCreatedWithVersion;
 	Version m_dwLastSavedWithVersion;
@@ -709,14 +708,25 @@ public:
 	const CSoundFilePlayConfig &GetPlayConfig() const noexcept { return m_PlayConfig; }
 
 	constexpr INSTRUMENTINDEX GetNumInstruments() const noexcept { return m_nInstruments; }
-	constexpr SAMPLEINDEX GetNumSamples() const noexcept { return m_nSamples; }
+	constexpr SAMPLEINDEX GetNumSamples() const noexcept { return Samples.empty() ? SAMPLEINDEX{0} : mpt::saturate_cast<SAMPLEINDEX>(Samples.size() - 1); }
 	constexpr PATTERNINDEX GetCurrentPattern() const noexcept { return m_PlayState.m_nPattern; }
 	constexpr ORDERINDEX GetCurrentOrder() const noexcept { return m_PlayState.m_nCurrentOrder; }
 	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE CHANNELINDEX GetNumChannels() const noexcept { return static_cast<CHANNELINDEX>(ChnSettings.size()); }
 
-	constexpr bool CanAddMoreSamples(SAMPLEINDEX amount = 1) const noexcept { return (amount < MAX_SAMPLES) && m_nSamples < (MAX_SAMPLES - amount); }
+	constexpr bool CanAddMoreSamples(SAMPLEINDEX amount = 1) const noexcept { return (amount < MAX_SAMPLES) && GetNumSamples() < (MAX_SAMPLES - amount); }
 	constexpr bool CanAddMoreInstruments(INSTRUMENTINDEX amount = 1) const noexcept { return (amount < MAX_INSTRUMENTS) && m_nInstruments < (MAX_INSTRUMENTS - amount); }
 
+	SAMPLEINDEX GetSampleIndex(const ModSample &sample) const noexcept;
+
+	void ChangeNumSamples(SAMPLEINDEX numSamples);
+protected:
+	// Only to be used in module loaders! (playback state keeps pointers into Samples vector which must be adjusted) - use ChangeNumSamples otherwise.
+	void SetNumSamples(SAMPLEINDEX numSamples);
+	// Only to be used in module loaders! (playback state keeps pointers into Samples vector which must be adjusted) - use ChangeNumSamples otherwise.
+	// Should be either accompanied by a call to CanAddMoreSamples, or the return value must be verified.
+	SAMPLEINDEX AddSamples(SAMPLEINDEX numSamples);
+
+public:
 	IMixPlugin* GetInstrumentPlugin(INSTRUMENTINDEX instr) const noexcept;
 	const CModSpecifications& GetModSpecifications() const {return *m_pModSpecs;}
 	static const CModSpecifications& GetModSpecifications(const MODTYPE type);
@@ -1262,8 +1272,8 @@ public:
 	uint32 GetPeriodFromNote(uint32 note, int32 nFineTune, uint32 nC5Speed) const;
 	uint32 GetFreqFromPeriod(uint32 period, uint32 c5speed, int32 nPeriodFrac = 0) const;
 	// Misc functions
-	ModSample &GetSample(SAMPLEINDEX sample) { MPT_ASSERT(sample <= m_nSamples && sample < std::size(Samples)); return Samples[sample]; }
-	const ModSample &GetSample(SAMPLEINDEX sample) const { MPT_ASSERT(sample <= m_nSamples && sample < std::size(Samples)); return Samples[sample]; }
+	ModSample &GetSample(SAMPLEINDEX sample) { MPT_ASSERT(sample < Samples.size()); return Samples[sample]; }
+	const ModSample &GetSample(SAMPLEINDEX sample) const { MPT_ASSERT(sample < Samples.size()); return Samples[sample]; }
 
 	// Resolve note/instrument combination to real sample index. Return value is guaranteed to be in [0, GetNumSamples()].
 	SAMPLEINDEX GetSampleIndex(ModCommand::NOTE note, uint32 instr) const noexcept;

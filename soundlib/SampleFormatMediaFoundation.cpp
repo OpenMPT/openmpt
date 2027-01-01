@@ -407,6 +407,9 @@ bool CSoundFile::ReadMediaFoundationSample(SAMPLEINDEX sample, FileReader &file,
 	}
 
 	DestroySampleThreadsafe(sample);
+	if(GetNumSamples() < sample)
+		ChangeNumSamples(sample);
+
 	if(!mo3Decode)
 	{
 		Samples[sample].Initialize();

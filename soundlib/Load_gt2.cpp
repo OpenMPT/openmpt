@@ -209,7 +209,7 @@ static void TranslateGraoumfEffect(CSoundFile &sndFile, ModCommand &m, const uin
 		if(!sndFile.GetNumInstruments())
 		{
 			// Need instruments for correct pitch wheel depth
-			sndFile.m_nInstruments = std::min(sndFile.m_nSamples, static_cast<SAMPLEINDEX>(MAX_INSTRUMENTS - 1u));
+			sndFile.m_nInstruments = std::min(sndFile.GetNumSamples(), static_cast<SAMPLEINDEX>(MAX_INSTRUMENTS - 1u));
 			for(SAMPLEINDEX smp = 1; smp <= sndFile.m_nInstruments; smp++)
 			{
 				if(auto ins = sndFile.AllocateInstrument(smp, smp); ins != nullptr)
@@ -549,7 +549,7 @@ bool CSoundFile::ReadGTK(FileReader &file, ModLoadingFlags loadFlags)
 		msgLength--;
 	m_songMessage.Read(mpt::byte_cast<const std::byte *>(fileHeader.smallComment), msgLength, SongMessage::leAutodetect);
 
-	m_nSamples = fileHeader.numSamples;
+	SetNumSamples(fileHeader.numSamples);
 	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		ModSample &mptSmp = Samples[smp];
@@ -1322,8 +1322,8 @@ bool CSoundFile::ReadGT2(FileReader &file, ModLoadingFlags loadFlags)
 			|| sample.type > 1)
 			continue;
 
-		if(sample.smpNum > m_nSamples)
-			m_nSamples = sample.smpNum;
+		if(sample.smpNum > GetNumSamples())
+			SetNumSamples(sample.smpNum);
 
 		ModSample &mptSmp = Samples[sample.smpNum];
 		sample.ConvertToMPT(mptSmp);
@@ -1382,8 +1382,8 @@ bool CSoundFile::ReadGT2(FileReader &file, ModLoadingFlags loadFlags)
 			|| sample.sampleCoding != 0)
 			continue;
 
-		if(sample.smpNum > m_nSamples)
-			m_nSamples = sample.smpNum;
+		if(sample.smpNum > GetNumSamples())
+			SetNumSamples(sample.smpNum);
 
 		ModSample &mptSmp = Samples[sample.smpNum];
 		sample.ConvertToMPT(mptSmp);

@@ -382,10 +382,10 @@ void CFindReplaceTab::UpdateInstrumentList()
 		for(INSTRUMENTINDEX n = 1; n < MAX_INSTRUMENTS; n++)
 		{
 			s.Format(_T("%03d:"), n);
-			if(m_sndFile.GetNumInstruments())
+			if(m_sndFile.GetNumInstruments() && n <= m_sndFile.GetNumInstruments())
 				s += mpt::ToCString(m_sndFile.GetCharsetInternal(), m_sndFile.GetInstrumentName(n));
-			else
-				s += mpt::ToCString(m_sndFile.GetCharsetInternal(), m_sndFile.m_szNames[n]);
+			else if(!m_sndFile.GetNumInstruments() && n <= m_sndFile.GetNumSamples())
+				s += mpt::ToCString(m_sndFile.GetCharsetInternal(), m_sndFile.GetSampleName(n));
 			m_cbnInstr.SetItemData(m_cbnInstr.AddString(s), n);
 		}
 	}

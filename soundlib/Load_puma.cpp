@@ -183,7 +183,6 @@ bool CSoundFile::ReadPuma(FileReader &file, ModLoadingFlags loadFlags)
 	InitializeGlobals(MOD_TYPE_MOD, 4);
 	SetupMODPanning(true);
 	m_SongFlags.set(SONG_IMPORTED | SONG_ISAMIGA | SONG_FASTPORTAS);
-	m_nSamples = 52;
 	m_nInstruments = fileHeader.numInstruments;
 	m_playBehaviour.set(kMODSampleSwap);
 
@@ -292,6 +291,7 @@ bool CSoundFile::ReadPuma(FileReader &file, ModLoadingFlags loadFlags)
 	if(!file.ReadMagic("inst"))
 		return false;
 
+	SetNumSamples(52);
 	SampleIO sampleIO(SampleIO::_8bit, SampleIO::mono, SampleIO::bigEndian, SampleIO::signedPCM);
 	for(SAMPLEINDEX smp = 0; smp < 10; smp++)
 	{

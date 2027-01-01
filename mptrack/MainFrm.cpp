@@ -1742,19 +1742,12 @@ bool CMainFrame::PlaySoundFile(CSoundFile &sndFile, INSTRUMENTINDEX nInstrument,
 		InitPreview();
 		m_WaveFile.ChangeModTypeTo(sndFile.GetType(), false);
 		m_WaveFile.m_playBehaviour = sndFile.m_playBehaviour;
-		if ((nInstrument) && (nInstrument <= sndFile.GetNumInstruments()))
-		{
-			m_WaveFile.m_nInstruments = 1;
-			m_WaveFile.m_nSamples = 32;
-		} else
-		{
-			m_WaveFile.m_nInstruments = 0;
-			m_WaveFile.m_nSamples = 1;
-		}
-		if (nInstrument != INSTRUMENTINDEX_INVALID && nInstrument <= sndFile.GetNumInstruments())
+		m_WaveFile.m_nInstruments = (nInstrument > 0 && nInstrument <= sndFile.GetNumInstruments()) ? 1 : 0;
+		m_WaveFile.ChangeNumSamples(1);
+		if(nInstrument > 0 && nInstrument <= sndFile.GetNumInstruments())
 		{
 			m_WaveFile.ReadInstrumentFromSong(1, sndFile, nInstrument);
-		} else if(nSample != SAMPLEINDEX_INVALID && nSample <= sndFile.GetNumSamples())
+		} else if(nSample > 0 && nSample <= sndFile.GetNumSamples())
 		{
 			m_WaveFile.ReadSampleFromSong(1, sndFile, nSample);
 		}

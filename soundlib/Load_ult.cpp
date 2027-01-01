@@ -323,7 +323,7 @@ bool CSoundFile::ReadULT(FileReader &file, ModLoadingFlags loadFlags)
 	m_songMessage.ReadFixedLineLength(file, fileHeader.messageLength * 32, 32, 0);
 
 	if(SAMPLEINDEX numSamples = file.ReadUint8(); numSamples < MAX_SAMPLES)
-		m_nSamples = numSamples;
+		SetNumSamples(numSamples);
 	else
 		return false;
 

@@ -105,6 +105,9 @@ bool CSoundFile::ReadBRRSample(SAMPLEINDEX sample, FileReader &file)
 	file.Seek(hasLoopInfo ? 2 : 0);
 
 	DestroySampleThreadsafe(sample);
+	if(GetNumSamples() < sample)
+		ChangeNumSamples(sample);
+
 	ModSample &mptSmp = Samples[sample];
 	mptSmp.Initialize();
 	mptSmp.uFlags = CHN_16BIT;

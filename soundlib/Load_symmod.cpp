@@ -1119,7 +1119,7 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 
 		case ChunkType::ExternalSamples:
 			file.Skip(4);
-			if(!m_nSamples)
+			if(!GetNumSamples())
 				externalSamples = true;
 			break;
 
@@ -1134,9 +1134,9 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 		case ChunkType::SampleFile:
 		case ChunkType::SamplePacked:
 		case ChunkType::SamplePacked16:
-			if(!externalSamples && (loadFlags & loadSampleData) && CanAddMoreSamples() && m_nSamples < instruments.size())
+			if(!externalSamples && (loadFlags & loadSampleData) && CanAddMoreSamples() && GetNumSamples() < instruments.size())
 			{
-				const SAMPLEINDEX sample = ++m_nSamples;
+				const SAMPLEINDEX sample = AddSamples(1);
 
 				std::vector<std::byte> unpackedSample;
 				FileReader chunk;
@@ -1166,14 +1166,14 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 				// and map two OpenMPT instruments to the stereo halves to ensure correct playback
 				if(Samples[sample].uFlags[CHN_STEREO] && CanAddMoreSamples())
 				{
-					const SAMPLEINDEX sampleL = ++m_nSamples;
+					const SAMPLEINDEX sampleL = AddSamples(1);
 					ctrlSmp::SplitStereo(Samples[sample], Samples[sampleL], Samples[sample], *this);
 					Samples[sampleL].filename = "Left";
 					Samples[sample].filename = "Right";
 				} else if(sample < instruments.size() && instruments[sample].channel == SymInstrument::StereoR && CanAddMoreSamples())
 				{
 					// Prevent misalignment of samples in exit.symmod (see condition in MoveNextMonoInstrument in Symphonie source)
-					m_nSamples++;
+					AddSamples(1);
 				}
 			} else
 			{
@@ -1184,7 +1184,7 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 
 		case ChunkType::EmptySample:
 			if(CanAddMoreSamples())
-				m_nSamples++;
+				AddSamples(1);
 			break;
 
 		case ChunkType::PatternEvents:
@@ -1239,14 +1239,14 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 		instruments.resize(MAX_INSTRUMENTS - 1u);
 	m_nInstruments = static_cast<INSTRUMENTINDEX>(instruments.size());
 	static_assert(MAX_SAMPLES >= MAX_INSTRUMENTS);
-	m_nSamples = std::max(m_nSamples, m_nInstruments);
+	SetNumSamples(std::max(GetNumSamples(), m_nInstruments));
 
 	// Supporting this is probably rather useless, as the paths will always be full Amiga paths. We just take the filename without path for now.
 	if(externalSamples)
 	{
 #ifdef MPT_EXTERNAL_SAMPLES
-		m_nSamples = m_nInstruments;
-		for(SAMPLEINDEX sample = 1; sample <= m_nSamples; sample++)
+		SetNumSamples(m_nInstruments);
+		for(SAMPLEINDEX sample = 1; sample <= GetNumSamples(); sample++)
 		{
 			const SymInstrument &symInst = instruments[sample - 1];
 			if(symInst.IsEmpty() || symInst.IsVirtual())
@@ -1261,7 +1261,7 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 			else
 				ResetSamplePath(sample);
 
-			if(Samples[sample].uFlags[CHN_STEREO] && sample < m_nSamples)
+			if(Samples[sample].uFlags[CHN_STEREO] && sample < GetNumSamples())
 			{
 				const SAMPLEINDEX sampleL = sample + 1;
 				ctrlSmp::SplitStereo(Samples[sample], Samples[sampleL], Samples[sample], *this);
@@ -1305,11 +1305,11 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 			{
 				const SymTranswaveInst transwaveInst = symInst.GetTranswave();
 				const auto &trans1 = transwaveInst.points[0], &trans2 = transwaveInst.points[1];
-				if(trans1.sourceIns < m_nSamples)
+				if(trans1.sourceIns < GetNumSamples())
 				{
 					const ModSample emptySample;
 					const ModSample &smp1 = Samples[trans1.sourceIns + 1];
-					const ModSample &smp2 = trans2.sourceIns < m_nSamples ? Samples[trans2.sourceIns + 1] : emptySample;
+					const ModSample &smp2 = trans2.sourceIns < GetNumSamples() ? Samples[trans2.sourceIns + 1] : emptySample;
 					ModSample &target     = Samples[sample];
 					if(transwaveInst.Render(smp1, smp2, target))
 					{
@@ -1321,7 +1321,7 @@ bool CSoundFile::ReadSymMOD(FileReader &file, ModLoadingFlags loadFlags)
 				}
 			}
 
-			if(ModInstrument *instr = AllocateInstrument(ins, sample); instr != nullptr && sample <= m_nSamples)
+			if(ModInstrument *instr = AllocateInstrument(ins, sample); instr != nullptr && sample <= GetNumSamples())
 				symInst.ConvertToMPT(*instr, Samples[sample], *this);
 		}
 	}

@@ -326,7 +326,7 @@ bool CSoundFile::ReadMOD(FileReader &file, ModLoadingFlags loadFlags)
 
 	// Load Sample Headers
 	SmpLength totalSampleLen = 0, wowSampleLen = 0;
-	m_nSamples = 31;
+	SetNumSamples(31);
 	uint32 invalidBytes = 0;
 	bool hasLongSamples = false;
 	for(SAMPLEINDEX smp = 1; smp <= 31; smp++)
@@ -832,12 +832,12 @@ bool CSoundFile::ReadMOD(FileReader &file, ModLoadingFlags loadFlags)
 
 			const auto [muppPattern, loopStart, loopEnd] = file.ReadArray<uint8, 3>();
 			file.Seek(1084 + 1024 * muppPattern);
-			SAMPLEINDEX startSmp = m_nSamples + 1;
-			m_nSamples += 28;
+			SAMPLEINDEX startSmp = GetNumSamples() + 1;
+			AddSamples(28);
 			instr->AssignSample(startSmp);
 
 			SampleIO sampleIO(SampleIO::_8bit, SampleIO::mono, SampleIO::littleEndian, SampleIO::signedPCM);
-			for(SAMPLEINDEX muppSmp = startSmp; muppSmp <= m_nSamples; muppSmp++)
+			for(SAMPLEINDEX muppSmp = startSmp; muppSmp <= GetNumSamples(); muppSmp++)
 			{
 				ModSample &mptSmp = Samples[muppSmp];
 				mptSmp.Initialize(MOD_TYPE_MOD);
@@ -966,8 +966,9 @@ bool CSoundFile::SaveMod(std::ostream &f) const
 	// Write sample headers
 	for(SAMPLEINDEX smp = 1; smp <= 31; smp++)
 	{
-		MODSampleHeader sampleHeader;
-		mpt::String::WriteBuf(mpt::String::maybeNullTerminated, sampleHeader.name) = m_szNames[sampleSource[smp]];
+		MODSampleHeader sampleHeader{};
+		if(sampleSource[smp] <= GetNumSamples())
+			mpt::String::WriteBuf(mpt::String::maybeNullTerminated, sampleHeader.name) = m_szNames[sampleSource[smp]];
 		sampleLength[smp] = sampleHeader.ConvertToMOD(sampleSource[smp] <= GetNumSamples() ? GetSample(sampleSource[smp]) : ModSample(MOD_TYPE_MOD));
 		mpt::IO::Write(f, sampleHeader);
 	}

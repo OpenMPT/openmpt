@@ -3050,7 +3050,7 @@ bool CSoundFile::ProcessEffects()
 					} else
 					{
 						// Sample mode
-						if(instr < MAX_SAMPLES && (chn.pModSample != &Samples[instr] || triggerAfterSmpEnd))
+						if(instr < Samples.size() && (chn.pModSample != &Samples[instr] || triggerAfterSmpEnd))
 							note = chn.nNote;
 					}
 				}

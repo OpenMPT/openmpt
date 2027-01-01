@@ -798,7 +798,7 @@ bool CSoundFile::ReadIT(FileReader &file, ModLoadingFlags loadFlags)
 		&& (fileHeader.cwtv < 0x0207 || fileHeader.reserved != 0);
 
 	// Reading Samples
-	m_nSamples = std::min(static_cast<SAMPLEINDEX>(fileHeader.smpnum), static_cast<SAMPLEINDEX>(MAX_SAMPLES - 1));
+	SetNumSamples(std::min(static_cast<SAMPLEINDEX>(fileHeader.smpnum), static_cast<SAMPLEINDEX>(MAX_SAMPLES - 1)));
 	bool lastSampleCompressed = false, anyADPCM = false;
 	for(SAMPLEINDEX i = 0; i < GetNumSamples(); i++)
 	{
@@ -868,7 +868,7 @@ bool CSoundFile::ReadIT(FileReader &file, ModLoadingFlags loadFlags)
 			lastSampleOffset = std::max(lastSampleOffset, file.GetPosition());
 		}
 	}
-	m_nSamples = std::max(SAMPLEINDEX(1), GetNumSamples());
+	SetNumSamples(std::max(SAMPLEINDEX(1), GetNumSamples()));
 
 	if(possibleXMconversion && fileHeader.cwtv == 0x0204 && fileHeader.cmwt == 0x0200 && fileHeader.special == 0 && fileHeader.reserved == 0
 		&& (fileHeader.flags & ~ITFileHeader::linearSlides) == (ITFileHeader::useStereoPlayback | ITFileHeader::instrumentMode | ITFileHeader::itOldEffects)
@@ -1188,9 +1188,9 @@ bool CSoundFile::ReadIT(FileReader &file, ModLoadingFlags loadFlags)
 	// Remove (default) cue points if no volume column offset is found (unless it's a new enough MPTM file, which could contain intentionally-placed custom cue points that we don't want to lose)
 	if(!hasVolColOffset && (GetType() != MOD_TYPE_MPT || m_dwLastSavedWithVersion < MPT_V("1.24.02.06")))
 	{
-		for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
+		for(ModSample &sample : Samples)
 		{
-			Samples[smp].RemoveAllCuePoints();
+			sample.RemoveAllCuePoints();
 		}
 	}
 
@@ -1268,7 +1268,7 @@ bool CSoundFile::ReadIT(FileReader &file, ModLoadingFlags loadFlags)
 				m_nSamplePreAmp /= 2;
 			} else if(fileHeader.cwtv == 0x0214 && fileHeader.cmwt == 0x0214 && fileHeader.special <= 1 && fileHeader.pwd == 0 && fileHeader.reserved == 0
 				&& (fileHeader.flags & (ITFileHeader::vol0Optimisations | ITFileHeader::instrumentMode | ITFileHeader::useMIDIPitchController | ITFileHeader::reqEmbeddedMIDIConfig | ITFileHeader::extendedFilterRange)) == ITFileHeader::instrumentMode
-				&& m_nSamples > 1 && (Samples[1].filename == "XXXXXXXX.YYY"))
+				&& GetNumSamples() >= 1 && (Samples[1].filename == "XXXXXXXX.YYY"))
 			{
 				madeWithTracker = UL_("CheeseTracker");
 			} else if(fileHeader.cwtv == 0 && madeWithTracker.empty())
@@ -1547,7 +1547,7 @@ bool CSoundFile::SaveIT(std::ostream &f, const mpt::PathString &filename, bool c
 	}
 
 	itHeader.insnum = std::min(m_nInstruments, specs.instrumentsMax);
-	itHeader.smpnum = std::min(m_nSamples, specs.samplesMax);
+	itHeader.smpnum = std::min(GetNumSamples(), specs.samplesMax);
 	itHeader.patnum = std::min(Patterns.GetNumPatterns(), specs.patternsMax);
 
 	// Parapointers

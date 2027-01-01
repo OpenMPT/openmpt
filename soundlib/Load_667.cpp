@@ -81,7 +81,6 @@ bool CSoundFile::Read667(FileReader &file, ModLoadingFlags loadFlags)
 	m_SongFlags.set(SONG_IMPORTED);
 	Order().SetDefaultTempoInt(150);
 	Order().SetDefaultSpeed(fileHeader.speed);
-	m_nSamples = 64;
 
 	ReadOrderFromFile<uint8>(Order(), file, fileHeader.numOrders);
 	for(PATTERNINDEX pat : Order())
@@ -90,7 +89,8 @@ bool CSoundFile::Read667(FileReader &file, ModLoadingFlags loadFlags)
 			return false;
 	}
 
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	SetNumSamples(64);
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		// Reorder OPL patch bytes (interleave modulator and carrier)
 		const auto fm = file.ReadArray<uint8, 11>();

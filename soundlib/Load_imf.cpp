@@ -475,7 +475,6 @@ bool CSoundFile::ReadIMF(FileReader &file, ModLoadingFlags loadFlags)
 	m_nSamplePreAmp = fileHeader.amp;
 
 	m_nInstruments = fileHeader.insNum;
-	m_nSamples = 0; // Will be incremented later
 
 	uint8 orders[256];
 	file.ReadArray(orders);
@@ -554,6 +553,7 @@ bool CSoundFile::ReadIMF(FileReader &file, ModLoadingFlags loadFlags)
 
 	// Read instruments
 	SAMPLEINDEX smp = 1;
+	Samples.reserve(GetNumInstruments() + 1u);
 	for(INSTRUMENTINDEX ins = 0; ins < GetNumInstruments(); ins++)
 	{
 		ModInstrument *instr = AllocateInstrument(ins + 1);
@@ -576,7 +576,7 @@ bool CSoundFile::ReadIMF(FileReader &file, ModLoadingFlags loadFlags)
 				continue;
 			}
 
-			m_nSamples = smp;
+			SetNumSamples(smp);
 			ModSample &sample = Samples[smp];
 			sampleHeader.ConvertToMPT(sample);
 			m_szNames[smp] = sample.filename;

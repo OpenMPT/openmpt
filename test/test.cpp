@@ -4503,7 +4503,7 @@ MPT_ATTR_NOINLINE MPT_DECL_NOINLINE static void TestLoadSaveFile()
 		// were only referenced below C-1 or above B-8 (such samples should not
 		// be written). Let's insert a sample there and check if re-loading the
 		// file still works.
-		GetSoundFile(sndFileContainer).m_nSamples++;
+		GetSoundFile(sndFileContainer).ChangeNumSamples(GetSoundFile(sndFileContainer).GetNumSamples() + 1);
 		GetSoundFile(sndFileContainer).Instruments[1]->Keyboard[110] = GetSoundFile(sndFileContainer).GetNumSamples();
 		GetSoundFile(sndFileContainer).Patterns[1].GetpModCommand(30, 0)->note = NOTE_MIN;        // Should not be saved to file
 		GetSoundFile(sndFileContainer).Patterns[1].GetpModCommand(31, 0)->note = NOTE_MIN + 108;  // Ditto
@@ -4701,7 +4701,7 @@ MPT_ATTR_NOINLINE MPT_DECL_NOINLINE static void TestEditing()
 	VERIFY_EQUAL_NONCONT(sndFile.Patterns[1].GetpModCommand(37, 4)->instr, 1);
 
 	// Rearrange samples
-	sndFile.m_nSamples = 2;
+	sndFile.ChangeNumSamples(2);
 	sndFile.GetSample(1).filename = "1";
 	sndFile.m_szNames[1] = "1";
 	sndFile.GetSample(2).filename = "2";

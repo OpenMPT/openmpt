@@ -900,7 +900,7 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 	InitializeGlobals(modType, fileHeader.numChannels);
 	Order().SetRestartPos(fileHeader.restartPos);
 	m_nInstruments = fileHeader.numInstruments;
-	m_nSamples = fileHeader.numSamples;
+	SetNumSamples(fileHeader.numSamples);
 	Order().SetDefaultSpeed(fileHeader.defaultSpeed ? fileHeader.defaultSpeed : 6);
 	Order().SetDefaultTempoInt(fileHeader.defaultTempo ? fileHeader.defaultTempo : 125);
 	m_songName = std::move(songName);
@@ -1337,7 +1337,7 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 
 	std::vector<MO3SampleInfo> sampleInfos;
 	const bool frequencyIsHertz = (version >= 5 || !(fileHeader.flags & MO3FileHeader::linearSlides));
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		ModSample &sample = Samples[smp];
 		std::string name;
@@ -1362,7 +1362,7 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 
 		if(loadFlags & loadSampleData)
 		{
-			sampleInfos.reserve(m_nSamples);
+			sampleInfos.reserve(GetNumSamples());
 			sampleInfos.emplace_back(smpHeader, sharedOggHeader);
 		}
 	}
@@ -1594,7 +1594,7 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 	}
 
 	bool unsupportedSamples = false;
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		MO3SampleInfo &smpInfo = sampleInfos[smp - 1];
 		const MO3Sample &smpHeader = smpInfo.smpHeader;
@@ -1616,7 +1616,7 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 		}
 	}
 
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		ModSample &sample = Samples[smp];
 		MO3SampleInfo &smpInfo = sampleInfos[smp - 1];
@@ -1681,7 +1681,7 @@ bool CSoundFile::ReadMO3(FileReader &file, ModLoadingFlags loadFlags)
 			// Note: Every Ogg stream has a unique serial number.
 			// stb_vorbis (currently) ignores this serial number so we can just stitch
 			// together our sample without adjusting the shared header's serial number.
-			const bool sharedHeader = sharedOggHeader != smp && sharedOggHeader > 0 && sharedOggHeader <= m_nSamples && sharedHeaderSize > 0;
+			const bool sharedHeader = sharedOggHeader != smp && sharedOggHeader > 0 && sharedOggHeader <= GetNumSamples() && sharedHeaderSize > 0;
 
 #if defined(MPT_WITH_VORBIS) && defined(MPT_WITH_VORBISFILE)
 

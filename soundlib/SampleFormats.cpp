@@ -75,11 +75,7 @@ bool CSoundFile::ReadSampleFromFile(SAMPLEINDEX nSample, FileReader &file, bool 
 		return false;
 	}
 
-	if(nSample > GetNumSamples())
-	{
-		m_nSamples = nSample;
-	}
-	if(Samples[nSample].uFlags[CHN_ADLIB])
+	if(nSample <= GetNumSamples() && Samples[nSample].uFlags[CHN_ADLIB])
 	{
 		InitOPL();
 	}
@@ -308,10 +304,9 @@ bool CSoundFile::ReadSampleFromSong(SAMPLEINDEX targetSample, const CSoundFile &
 		return false;
 	}
 
-	if(GetNumSamples() < targetSample)
-		m_nSamples = targetSample;
-
 	DestroySampleThreadsafe(targetSample);
+	if(GetNumSamples() < targetSample)
+		ChangeNumSamples(targetSample);
 
 	const ModSample &sourceSmp = srcSong.GetSample(sourceSample);
 	ModSample &targetSmp = GetSample(targetSample);
@@ -532,11 +527,14 @@ bool CSoundFile::ReadWAVSample(SAMPLEINDEX nSample, FileReader &file, bool mayNo
 	}
 
 	DestroySampleThreadsafe(nSample);
-	m_szNames[nSample] = "";
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
+
 	ModSample &sample = Samples[nSample];
 	sample.Initialize();
 	sample.nLength = wavFile.GetSampleLength();
 	sample.nC5Speed = wavFile.GetSampleRate();
+	m_szNames[nSample] = "";
 	wavFile.ApplySampleSettings(sample, GetCharsetInternal(), m_szNames[nSample]);
 
 	FileReader sampleChunk = wavFile.GetSampleData();
@@ -897,8 +895,11 @@ bool CSoundFile::ReadW64Sample(SAMPLEINDEX nSample, FileReader &file, bool mayNo
 	
 	SmpLength length = mpt::saturate_cast<SmpLength>(audioData.GetLength() / (sampleIO.GetEncodedBitsPerSample()/8));
 
-	ModSample &mptSample = Samples[nSample];
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
+
+	ModSample &mptSample = Samples[nSample];
 	mptSample.Initialize();
 	mptSample.nLength = length;
 	mptSample.nC5Speed = format.sampleRate;
@@ -1118,6 +1119,9 @@ bool CSoundFile::ReadPATSample(SAMPLEINDEX nSample, FileReader &file)
 	}
 
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
+
 	GF1SampleHeader sampleHeader;
 	PatchToSample(this, nSample, sampleHeader, file);
 
@@ -1175,7 +1179,8 @@ bool CSoundFile::ReadPATInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 		// Find a free sample
 		nextSample = GetNextFreeSample(nInstr, nextSample + 1);
 		if(nextSample == SAMPLEINDEX_INVALID) break;
-		if(m_nSamples < nextSample) m_nSamples = nextSample;
+		if(GetNumSamples() < nextSample)
+			ChangeNumSamples(nextSample);
 		if(!nMinSmp) nMinSmp = nextSample;
 		// Load it
 		GF1SampleHeader sampleHeader;
@@ -1253,6 +1258,8 @@ bool CSoundFile::ReadS3ISample(SAMPLEINDEX nSample, FileReader &file)
 	}
 
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
 
 	ModSample &sample = Samples[nSample];
 	sampleHeader.ConvertToMPT(sample);
@@ -1308,6 +1315,9 @@ bool CSoundFile::ReadSBISample(SAMPLEINDEX sample, FileReader &file)
 	}
 
 	DestroySampleThreadsafe(sample);
+	if(GetNumSamples() < sample)
+		ChangeNumSamples(sample);
+
 	InitOPL();
 
 	ModSample &mptSmp = Samples[sample];
@@ -1335,7 +1345,8 @@ bool CSoundFile::ReadXIInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 	if(!file.ReadStruct(fileHeader)
 		|| memcmp(fileHeader.signature, "Extended Instrument: ", 21)
 		|| fileHeader.version != XIInstrumentHeader::fileVersion
-		|| fileHeader.eof != 0x1A)
+		|| fileHeader.eof != 0x1A
+		|| !file.CanRead(sizeof(XMSample) * fileHeader.numSamples))
 	{
 		return false;
 	}
@@ -1372,8 +1383,8 @@ bool CSoundFile::ReadXIInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 			maxSmp = GetNextFreeSample(nInstr, maxSmp + 1);
 			if(maxSmp != SAMPLEINDEX_INVALID)
 			{
-				if(m_nSamples < maxSmp)
-					m_nSamples = maxSmp;
+				if(GetNumSamples() < maxSmp)
+					ChangeNumSamples(maxSmp);
 				sampleMap[pIns->Keyboard[i]] = maxSmp;
 			}
 		}
@@ -1504,11 +1515,6 @@ bool CSoundFile::ReadXISample(SAMPLEINDEX nSample, FileReader &file)
 		return false;
 	}
 
-	if(m_nSamples < nSample)
-	{
-		m_nSamples = nSample;
-	}
-
 	uint16 numSamples = fileHeader.numSamples;
 	FileReader::pos_type samplePos = sizeof(XIInstrumentHeader) + numSamples * sizeof(XMSample);
 	// Preferably read the middle-C sample
@@ -1526,6 +1532,8 @@ bool CSoundFile::ReadXISample(SAMPLEINDEX nSample, FileReader &file)
 	file.Seek(samplePos);
 
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
 
 	ModSample &mptSample = Samples[nSample];
 	sampleHeader.ConvertToMPT(mptSample);
@@ -1840,8 +1848,11 @@ bool CSoundFile::ReadCAFSample(SAMPLEINDEX nSample, FileReader &file, bool mayNo
 	
 	SmpLength length = mpt::saturate_cast<SmpLength>((audioData.GetLength() / audioFormat.mBytesPerPacket) * audioFormat.mFramesPerPacket);
 
-	ModSample &mptSample = Samples[nSample];
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
+
+	ModSample &mptSample = Samples[nSample];
 	mptSample.Initialize();
 	mptSample.nLength = length;
 	mptSample.nC5Speed = sampleRate;
@@ -2081,8 +2092,11 @@ bool CSoundFile::ReadAIFFSample(SAMPLEINDEX nSample, FileReader &file, bool mayN
 		soundChunk.Skip(sampleHeader.offset);
 	}
 
-	ModSample &mptSample = Samples[nSample];
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
+
+	ModSample &mptSample = Samples[nSample];
 	mptSample.Initialize();
 	mptSample.nLength = sampleInfo.numSampleFrames;
 	mptSample.nC5Speed = sampleInfo.GetSampleRate();
@@ -2299,8 +2313,11 @@ bool CSoundFile::ReadAUSample(SAMPLEINDEX nSample, FileReader &file, bool mayNor
 
 	file.Seek(dataOffset);
 
-	ModSample &mptSample = Samples[nSample];
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
+
+	ModSample &mptSample = Samples[nSample];
 	mptSample.Initialize();
 	SmpLength length = mpt::saturate_cast<SmpLength>(file.BytesLeft());
 	if(dataSize != 0xFFFFFFFF)
@@ -2340,6 +2357,8 @@ bool CSoundFile::ReadITSSample(SAMPLEINDEX nSample, FileReader &file, bool rewin
 		return false;
 	}
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
 
 	ModSample &sample = Samples[nSample];
 	file.Seek(sampleHeader.ConvertToMPT(sample));
@@ -2463,7 +2482,7 @@ bool CSoundFile::ReadITIInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 		if(smp == SAMPLEINDEX_INVALID)
 			break;
 		if(GetNumSamples() < smp)
-			m_nSamples = smp;
+			ChangeNumSamples(smp);
 		samplemap[i] = smp;
 		const FileReader::pos_type offset = file.GetPosition();
 		if(!ReadITSSample(smp, file, false))
@@ -2750,6 +2769,9 @@ bool CSoundFile::ReadIFFSample(SAMPLEINDEX nSample, FileReader &file, bool allow
 	}
 
 	DestroySampleThreadsafe(nSample);
+	if(GetNumSamples() < nSample)
+		ChangeNumSamples(nSample);
+
 	ModSample &sample = Samples[nSample];
 	sample.Initialize();
 	sample.nLength    = numSamples;

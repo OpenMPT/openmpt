@@ -292,14 +292,13 @@ bool CSoundFile::ReadDSM(FileReader &file, ModLoadingFlags loadFlags)
 		} else if(!memcmp(chunkHeader.magic, "INST", 4) && CanAddMoreSamples())
 		{
 			// Read sample
-			m_nSamples++;
-			ModSample &sample = Samples[m_nSamples];
+			ModSample &sample = Samples[AddSamples(1)];
 
 			DSMSampleHeader sampleHeader;
 			chunk.ReadStruct(sampleHeader);
 			sampleHeader.ConvertToMPT(sample);
 
-			m_szNames[m_nSamples] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, sampleHeader.sampleName);
+			m_szNames[GetNumSamples()] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, sampleHeader.sampleName);
 
 			if(loadFlags & loadSampleData)
 			{
@@ -402,7 +401,7 @@ bool CSoundFile::ReadDSm(FileReader &file, ModLoadingFlags loadFlags)
 	InitializeGlobals(MOD_TYPE_MOD, fileHeader.numChannels);
 	m_SongFlags = SONG_IMPORTED;
 	static_assert(MAX_BASECHANNELS >= 32 && MAX_SAMPLES > 255);
-	m_nSamples = fileHeader.numSamples;
+	SetNumSamples(fileHeader.numSamples);
 	m_nDefaultGlobalVolume = Util::muldivr_unsigned(fileHeader.globalVol, MAX_GLOBAL_VOLUME, 100);
 
 	m_songName = mpt::String::ReadBuf(mpt::String::spacePadded, fileHeader.title);
@@ -421,7 +420,7 @@ bool CSoundFile::ReadDSm(FileReader &file, ModLoadingFlags loadFlags)
 	}
 	numPatterns++;
 
-	if(!file.CanRead((numPatterns * GetNumChannels() * 8) + (m_nSamples * sizeof(DSmSampleHeader)) + (numPatterns * GetNumChannels() * 64 * 4)))
+	if(!file.CanRead((numPatterns * GetNumChannels() * 8) + (GetNumSamples() * sizeof(DSmSampleHeader)) + (numPatterns * GetNumChannels() * 64 * 4)))
 		return false;
 
 	// Track names for each pattern - we only read the track names of the first pattern
@@ -431,7 +430,7 @@ bool CSoundFile::ReadDSm(FileReader &file, ModLoadingFlags loadFlags)
 	}
 	file.Skip((numPatterns - 1) * GetNumChannels() * 8);
 
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		DSmSampleHeader sampleHeader;
 		file.ReadStruct(sampleHeader);
@@ -507,7 +506,7 @@ bool CSoundFile::ReadDSm(FileReader &file, ModLoadingFlags loadFlags)
 
 	if(loadFlags & loadSampleData)
 	{
-		for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+		for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 		{
 			SampleIO(Samples[smp].uFlags[CHN_16BIT] ? SampleIO::_16bit : SampleIO::_8bit,
 				SampleIO::mono,

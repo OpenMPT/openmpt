@@ -912,6 +912,9 @@ bool CSoundFile::ReadMP3Sample(SAMPLEINDEX sample, FileReader &file, bool raw, b
 	mpt::ustring sampleName = GetSampleNameFromTags(tags);
 
 	DestroySampleThreadsafe(sample);
+	if(GetNumSamples() < sample)
+		ChangeNumSamples(sample);
+
 	if(!mo3Decode)
 	{
 		m_szNames[sample] = mpt::ToCharset(GetCharsetInternal(), sampleName);
@@ -1004,6 +1007,9 @@ bool CSoundFile::ReadMP3Sample(SAMPLEINDEX sample, FileReader &file, bool raw, b
 	}
 
 	DestroySampleThreadsafe(sample);
+	if(GetNumSamples() < sample)
+		ChangeNumSamples(sample);
+
 	if(!mo3Decode)
 	{
 		m_szNames[sample] = "";

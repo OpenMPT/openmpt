@@ -219,10 +219,10 @@ bool CSoundFile::ReadGDM(FileReader &file, ModLoadingFlags loadFlags)
 		return false;
 	}
 
-	m_nSamples = fileHeader.lastSample + 1;
+	SetNumSamples(fileHeader.lastSample + 1);
 
 	// Sample headers
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		GDMSampleHeader gdmSample;
 		if(!file.ReadStruct(gdmSample))

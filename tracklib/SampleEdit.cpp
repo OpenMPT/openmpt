@@ -422,51 +422,6 @@ SmpLength ResizeSample(ModSample &smp, const SmpLength newLength, CSoundFile &sn
 }
 
 
-void ResetSamples(CSoundFile &sndFile, ResetFlag resetflag, SAMPLEINDEX minSample, SAMPLEINDEX maxSample)
-{
-	if(minSample == SAMPLEINDEX_INVALID)
-		minSample = 1;
-	if(maxSample == SAMPLEINDEX_INVALID)
-		maxSample = sndFile.GetNumSamples();
-	Limit(minSample, SAMPLEINDEX(1), SAMPLEINDEX(MAX_SAMPLES - 1));
-	Limit(maxSample, SAMPLEINDEX(1), SAMPLEINDEX(MAX_SAMPLES - 1));
-
-	if(minSample > maxSample)
-		std::swap(minSample, maxSample);
-
-	for(SAMPLEINDEX i = minSample; i <= maxSample; i++)
-	{
-		ModSample &sample = sndFile.GetSample(i);
-		switch(resetflag)
-		{
-		case SmpResetInit:
-			sndFile.m_szNames[i] = "";
-			sample.filename = "";
-			sample.nC5Speed = 8363;
-			[[fallthrough]];
-		case SmpResetCompo:
-			sample.nPan = 128;
-			sample.nGlobalVol = 64;
-			sample.nVolume = 256;
-			sample.nVibDepth = 0;
-			sample.nVibRate = 0;
-			sample.nVibSweep = 0;
-			sample.nVibType = VIB_SINE;
-			sample.uFlags.reset(CHN_PANNING | SMP_NODEFAULTVOLUME);
-			break;
-		case SmpResetVibrato:
-			sample.nVibDepth = 0;
-			sample.nVibRate = 0;
-			sample.nVibSweep = 0;
-			sample.nVibType = VIB_SINE;
-			break;
-		default:
-			break;
-		}
-	}
-}
-
-
 namespace
 {
 	struct OffsetData

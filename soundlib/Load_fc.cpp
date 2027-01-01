@@ -322,7 +322,7 @@ bool CSoundFile::ReadFC(FileReader &file, ModLoadingFlags loadFlags)
 	InitializeGlobals(MOD_TYPE_MOD, 4);
 	SetupMODPanning(true);
 	m_SongFlags.set(SONG_IMPORTED | SONG_ISAMIGA);
-	m_nSamples = isFC14 ? 90 : 57;
+	SetNumSamples(isFC14 ? 90 : 57);
 	m_nInstruments = std::min(static_cast<INSTRUMENTINDEX>(fileHeader.volSequenceSize / 64u + 1), static_cast<SAMPLEINDEX>(MAX_INSTRUMENTS - 1));
 	m_playBehaviour.set(kMODSampleSwap);
 	m_playBehaviour.set(kApplyUpperPeriodLimit);
@@ -462,7 +462,7 @@ bool CSoundFile::ReadFC(FileReader &file, ModLoadingFlags loadFlags)
 
 		if(isFC14 && file.ReadMagic("SSMP"))
 		{
-			m_nSamples = 190;
+			SetNumSamples(190);
 			FileReader sampleHeaders = file.ReadChunk(160);
 			for(SAMPLEINDEX subSmp = 0; subSmp < 10; subSmp++)
 			{

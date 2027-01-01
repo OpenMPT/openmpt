@@ -153,8 +153,8 @@ bool CSoundFile::Read669(FileReader &file, ModLoadingFlags loadFlags)
 	m_modFormat.madeWithTracker = isExtended ? UL_("UNIS 669") : UL_("Composer 669");
 	m_modFormat.charset = mpt::Charset::CP437;
 
-	m_nSamples = fileHeader.samples;
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	SetNumSamples(fileHeader.samples);
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		_669Sample sampleHeader;
 		file.ReadStruct(sampleHeader);
@@ -319,7 +319,7 @@ bool CSoundFile::Read669(FileReader &file, ModLoadingFlags loadFlags)
 			SampleIO::littleEndian,
 			SampleIO::unsignedPCM);
 
-		for(SAMPLEINDEX n = 1; n <= m_nSamples; n++)
+		for(SAMPLEINDEX n = 1; n <= GetNumSamples(); n++)
 		{
 			sampleIO.ReadSample(Samples[n], file);
 		}

@@ -137,8 +137,8 @@ bool CSoundFile::ReadMTM(FileReader &file, ModLoadingFlags loadFlags)
 
 	InitializeGlobals(MOD_TYPE_MTM, fileHeader.numChannels);
 	m_songName = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, fileHeader.songName);
-	m_nSamples = fileHeader.numSamples;
-	
+	SetNumSamples(fileHeader.numSamples);
+
 	m_modFormat.formatName = UL_("MultiTracker");
 	m_modFormat.type = UL_("mtm");
 	m_modFormat.madeWithTracker = MPT_UFORMAT("MultiTracker {}.{}")(fileHeader.version >> 4, fileHeader.version & 0x0F);

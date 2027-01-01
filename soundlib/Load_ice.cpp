@@ -85,7 +85,7 @@ bool CSoundFile::ReadICE(FileReader &file, ModLoadingFlags loadFlags)
 	file.ReadString<mpt::String::spacePadded>(m_songName, 20);
 
 	// Load Samples
-	m_nSamples = 31;
+	SetNumSamples(31);
 	uint32 invalidBytes = 0;
 	for(SAMPLEINDEX smp = 1; smp <= 31; smp++)
 	{

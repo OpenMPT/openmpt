@@ -177,7 +177,7 @@ bool CSoundFile::ReadPTM(FileReader &file, ModLoadingFlags loadFlags)
 
 	SetMixLevels(MixLevels::CompatibleFT2);
 	m_SongFlags = SONG_ITCOMPATGXX | SONG_ITOLDEFFECTS;
-	m_nSamples = std::min(static_cast<SAMPLEINDEX>(fileHeader.numSamples), static_cast<SAMPLEINDEX>(MAX_SAMPLES - 1));
+	SetNumSamples(std::min(static_cast<SAMPLEINDEX>(fileHeader.numSamples), static_cast<SAMPLEINDEX>(MAX_SAMPLES - 1)));
 	ReadOrderFromArray(Order(), fileHeader.orders, fileHeader.numOrders, 0xFF, 0xFE);
 
 	// Reading channel panning
@@ -188,7 +188,7 @@ bool CSoundFile::ReadPTM(FileReader &file, ModLoadingFlags loadFlags)
 
 	// Reading samples
 	FileReader sampleHeaderChunk = file.ReadChunk(fileHeader.numSamples * sizeof(PTMSampleHeader));
-	for(SAMPLEINDEX smp = 0; smp < m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 0; smp < GetNumSamples(); smp++)
 	{
 		PTMSampleHeader sampleHeader;
 		sampleHeaderChunk.ReadStruct(sampleHeader);

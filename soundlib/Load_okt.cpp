@@ -51,9 +51,6 @@ MPT_BINARY_STRUCT(OktSample, 32)
 // Parse the sample header block
 static void ReadOKTSamples(FileReader &chunk, CSoundFile &sndFile)
 {
-	static_assert(MAX_SAMPLES >= 72);  // For copies of type "B" samples
-	sndFile.m_nSamples = std::min(static_cast<SAMPLEINDEX>(chunk.BytesLeft() / sizeof(OktSample)), SAMPLEINDEX(36));
-
 	for(SAMPLEINDEX smp = 1; smp <= sndFile.GetNumSamples(); smp++)
 	{
 		ModSample &mptSmp = sndFile.GetSample(smp);
@@ -373,10 +370,10 @@ bool CSoundFile::ReadOKT(FileReader &file, ModLoadingFlags loadFlags)
 
 		case OktIffChunk::idSAMP:
 			// Convert sample headers
-			if(m_nSamples > 0)
-			{
+			if(GetNumSamples() > 0)
 				break;
-			}
+			static_assert(MAX_SAMPLES >= 72);  // For copies of type "B" samples
+			SetNumSamples(std::min(static_cast<SAMPLEINDEX>(chunk.BytesLeft() / sizeof(OktSample)), SAMPLEINDEX(36)));
 			ReadOKTSamples(chunk, *this);
 			break;
 
@@ -449,7 +446,7 @@ bool CSoundFile::ReadOKT(FileReader &file, ModLoadingFlags loadFlags)
 
 	// Read samples
 	size_t fileSmp = 0;
-	const SAMPLEINDEX origSamples = m_nSamples;
+	const SAMPLEINDEX origSamples = GetNumSamples();
 	for(SAMPLEINDEX smp = 1; smp <= origSamples; smp++)
 	{
 		if(fileSmp >= sampleChunks.size() || !(loadFlags & loadSampleData))
@@ -474,7 +471,7 @@ bool CSoundFile::ReadOKT(FileReader &file, ModLoadingFlags loadFlags)
 		{
 			// Type "B" samples (can play on both paired and unpaired channels) can have loop information,
 			// which can only be used on unpaired channels. So we need a looped and unlooped copy of the sample.
-			m_nSamples = std::max(m_nSamples, static_cast<SAMPLEINDEX>(smp + 36));
+			SetNumSamples(std::max(GetNumSamples(), static_cast<SAMPLEINDEX>(smp + 36)));
 			ModSample &copySample = Samples[smp + 36];
 			copySample.Initialize();
 			copySample.nC5Speed = mptSample.nC5Speed;

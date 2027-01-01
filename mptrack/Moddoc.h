@@ -174,8 +174,8 @@ public:
 	void SendNotifyMessageToAllViews(UINT uMsg, WPARAM wParam = 0, LPARAM lParam = 0);
 	void SendMessageToActiveView(UINT uMsg, WPARAM wParam = 0, LPARAM lParam = 0);
 	MODTYPE GetModType() const noexcept { return m_SndFile.GetType(); }
-	INSTRUMENTINDEX GetNumInstruments() const { return m_SndFile.m_nInstruments; }
-	SAMPLEINDEX GetNumSamples() const { return m_SndFile.m_nSamples; }
+	INSTRUMENTINDEX GetNumInstruments() const noexcept { return m_SndFile.m_nInstruments; }
+	SAMPLEINDEX GetNumSamples() const noexcept { return m_SndFile.GetNumSamples(); }
 
 	// Logging for general progress and error events.
 	void AddToLog(LogLevel level, const mpt::ustring &text) const;

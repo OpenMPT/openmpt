@@ -96,13 +96,13 @@ bool CSoundFile::ReadIMS(FileReader &file, ModLoadingFlags loadFlags)
 	Order().SetRestartPos(fileHeader.order.restartPos);
 	m_nMinPeriod = 113 * 4;
 	m_nMaxPeriod = 1712 * 4;
-	m_nSamples = 31;
 	m_songName = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, fileHeader.songName);
 
 	ReadOrderFromArray(Order(), fileHeader.order.orderList, fileHeader.order.numOrders);
 
 	file.Seek(20);
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	SetNumSamples(31);
+	for(SAMPLEINDEX smp = 1; smp <= 31; smp++)
 	{
 		const auto &sampleHeader = fileHeader.sampleHeaders[smp - 1];
 		sampleHeader.ConvertToMPT(Samples[smp], true);
@@ -135,7 +135,7 @@ bool CSoundFile::ReadIMS(FileReader &file, ModLoadingFlags loadFlags)
 	if(loadFlags & loadSampleData)
 	{
 		file.Seek(fileHeader.sampleDataOffset);
-		for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+		for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 		{
 			if(!Samples[smp].nLength)
 				continue;

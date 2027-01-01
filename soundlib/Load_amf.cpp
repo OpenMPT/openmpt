@@ -129,7 +129,7 @@ bool CSoundFile::ReadAMF_Asylum(FileReader &file, ModLoadingFlags loadFlags)
 	SetupMODPanning(true);
 	Order().SetDefaultSpeed(fileHeader.defaultSpeed);
 	Order().SetDefaultTempoInt(fileHeader.defaultTempo);
-	m_nSamples = fileHeader.numSamples;
+	SetNumSamples(fileHeader.numSamples);
 	if(fileHeader.restartPos < fileHeader.numOrders)
 	{
 		Order().SetRestartPos(fileHeader.restartPos);
@@ -587,7 +587,7 @@ bool CSoundFile::ReadAMF_DSMI(FileReader &file, ModLoadingFlags loadFlags)
 	}
 	m_modFormat.charset = mpt::Charset::CP437;
 
-	m_nSamples = fileHeader.numSamples;
+	SetNumSamples(fileHeader.numSamples);
 
 	if(fileSignature.version < 9)
 	{

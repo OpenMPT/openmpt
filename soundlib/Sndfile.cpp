@@ -139,7 +139,6 @@ CSoundFile::CSoundFile() :
 #endif // MODPLUG_TRACKER
 
 	MemsetZero(Instruments);
-	Clear(m_szNames);
 
 	m_pTuningsTuneSpecific = new CTuningCollection();
 }
@@ -186,16 +185,19 @@ void CSoundFile::InitializeGlobals(MODTYPE type, CHANNELINDEX numChannels)
 	}
 	m_pModSpecs = &GetModSpecifications(bestType);
 
-	// Delete instruments in case some previously called loader already created them.
+	// Delete instruments and samples in case some previously called loader already created them.
 	for(INSTRUMENTINDEX i = 1; i <= m_nInstruments; i++)
 	{
 		delete Instruments[i];
 		Instruments[i] = nullptr;
 	}
+	for(ModSample &sample : Samples)
+	{
+		sample.FreeSample();
+	}
 
 	m_ContainerType = ModContainerType::None;
 	m_nInstruments = 0;
-	m_nSamples = 0;
 	m_nSamplePreAmp = 48;
 	m_nVSTiVolume = 48;
 	m_OPLVolumeFactor = m_OPLVolumeFactorScale;
@@ -213,6 +215,8 @@ void CSoundFile::InitializeGlobals(MODTYPE type, CHANNELINDEX numChannels)
 	Patterns.DestroyPatterns();
 	Order.Initialize();
 
+	Samples.clear();
+	m_szNames.clear();
 	m_globalScript.clear();
 	m_songName.clear();
 	m_songArtist.clear();
@@ -435,7 +439,6 @@ bool CSoundFile::Create(FileReader file, ModLoadingFlags loadFlags, CModDoc *pMo
 	m_nFreqFactor = m_nTempoFactor = 65536;
 #endif  // MODPLUG_TRACKER
 
-	Clear(m_szNames);
 	std::fill(std::begin(m_MixPlugins), std::end(m_MixPlugins), SNDMIXPLUGIN());
 
 	if(CreateInternal(file, loadFlags))
@@ -596,6 +599,10 @@ bool CSoundFile::CreateInternal(FileReader file, ModLoadingFlags loadFlags)
 #endif // MODPLUG_TRACKER
 #endif
 
+	// Samples[0] must be accessible by the mixer at any time
+	if(Samples.empty())
+		SetNumSamples(1);
+
 	// Adjust channels
 	const auto muteFlag = GetChannelMuteFlag();
 	for(CHANNELINDEX chn = 0; chn < ChnSettings.size(); chn++)
@@ -609,7 +616,7 @@ bool CSoundFile::CreateInternal(FileReader file, ModLoadingFlags loadFlags)
 	}
 
 	// Checking samples, load external samples
-	for(SAMPLEINDEX nSmp = 0; nSmp <= m_nSamples; nSmp++)
+	for(SAMPLEINDEX nSmp = 0; nSmp < Samples.size(); nSmp++)
 	{
 		ModSample &sample = Samples[nSmp];
 		LimitMax(sample.nLength, MAX_SAMPLE_LENGTH);
@@ -655,6 +662,7 @@ bool CSoundFile::CreateInternal(FileReader file, ModLoadingFlags loadFlags)
 		if(sample.nGlobalVol > 64) sample.nGlobalVol = 64;
 		if(sample.uFlags[CHN_ADLIB] && m_opl == nullptr) InitOPL();
 	}
+
 	// Check invalid instruments
 	INSTRUMENTINDEX maxInstr = 0;
 	for(INSTRUMENTINDEX i = 0; i <= m_nInstruments; i++)
@@ -847,6 +855,8 @@ bool CSoundFile::Destroy()
 	{
 		smp.FreeSample();
 	}
+	Samples.clear();
+	m_szNames.clear();
 	for(auto &ins : Instruments)
 	{
 		delete ins;
@@ -859,13 +869,68 @@ bool CSoundFile::Destroy()
 
 	m_nType = MOD_TYPE_NONE;
 	m_ContainerType = ModContainerType::None;
-	m_nSamples = m_nInstruments = 0;
+	m_nInstruments = 0;
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 // Misc functions
+
+
+SAMPLEINDEX CSoundFile::GetSampleIndex(const ModSample &sample) const noexcept
+{
+	return mpt::saturate_cast<SAMPLEINDEX>(std::distance(Samples.data(), &sample));
+}
+
+
+void CSoundFile::ChangeNumSamples(SAMPLEINDEX numSamples)
+{
+	CriticalSection cs;
+	std::vector<SAMPLEINDEX> chnToSample(m_PlayState.Chn.size());
+	for(size_t i = 0; i < chnToSample.size(); i++)
+	{
+		if(m_PlayState.Chn[i].pModSample)
+			chnToSample[i] = GetSampleIndex(*m_PlayState.Chn[i].pModSample);
+	}
+	SetNumSamples(numSamples);
+	for(size_t i = 0; i < chnToSample.size(); i++)
+	{
+		if(chnToSample[i] >= Samples.size())
+			m_PlayState.Chn[i].pModSample = nullptr;
+		else if(m_PlayState.Chn[i].pModSample)
+			m_PlayState.Chn[i].pModSample = &Samples[chnToSample[i]];
+	}
+}
+
+
+void CSoundFile::SetNumSamples(SAMPLEINDEX numSamples)
+{
+	if(numSamples == GetNumSamples())
+		return;
+
+	MPT_ASSERT(numSamples < MAX_SAMPLES);
+	LimitMax(numSamples, SAMPLEINDEX{MAX_SAMPLES - 1});
+
+	for(SAMPLEINDEX smp = numSamples + 1; smp <= GetNumSamples(); smp++)
+	{
+		Samples[smp].FreeSample();
+	}
+
+	// Samples[0] must remain accessible by the mixer, so don't clear the vector completely for numSamples == 0!
+	Samples.resize(numSamples + 1);
+	m_szNames.resize(numSamples + 1);
+}
+
+
+SAMPLEINDEX CSoundFile::AddSamples(SAMPLEINDEX numSamples)
+{
+	if(!CanAddMoreSamples())
+		return GetNumSamples();
+	LimitMax(numSamples, static_cast<SAMPLEINDEX>(MAX_SAMPLES - GetNumSamples()));
+	SetNumSamples(GetNumSamples() + numSamples);
+	return GetNumSamples();
+}
 
 
 void CSoundFile::SetDspEffects(uint32 DSPMask)
@@ -1449,23 +1514,18 @@ MODTYPE CSoundFile::GetBestSaveFormat() const
 const char *CSoundFile::GetSampleName(SAMPLEINDEX nSample) const
 {
 	MPT_ASSERT(nSample <= GetNumSamples());
-	if (nSample < MAX_SAMPLES)
-	{
+	if(nSample < m_szNames.size())
 		return m_szNames[nSample].buf;
-	} else
-	{
-		return "";
-	}
+	return "";
 }
 
 
 const char *CSoundFile::GetInstrumentName(INSTRUMENTINDEX nInstr) const
 {
-	if((nInstr >= MAX_INSTRUMENTS) || (!Instruments[nInstr]))
-		return "";
-
 	MPT_ASSERT(nInstr <= GetNumInstruments());
-	return Instruments[nInstr]->name.buf;
+	if(nInstr < Instruments.size() && Instruments[nInstr])
+		return Instruments[nInstr]->name.buf;
+	return "";
 }
 
 
@@ -1576,7 +1636,8 @@ SAMPLEINDEX CSoundFile::RemoveSelectedSamples(const std::vector<bool> &keepSampl
 				m_szNames[nSmp] = "";
 				nRemoved++;
 			}
-			if((nSmp == GetNumSamples()) && (nSmp > 1)) m_nSamples--;
+			if(nSmp == GetNumSamples() && nSmp > 1)
+				ChangeNumSamples(GetNumSamples() - 1);
 		}
 	}
 	return nRemoved;
@@ -1585,16 +1646,12 @@ SAMPLEINDEX CSoundFile::RemoveSelectedSamples(const std::vector<bool> &keepSampl
 
 bool CSoundFile::DestroySample(SAMPLEINDEX nSample)
 {
-	if(!nSample || nSample >= MAX_SAMPLES)
-	{
+	if(!nSample || nSample >= Samples.size())
 		return false;
-	}
-	if(!Samples[nSample].HasSampleData())
-	{
-		return true;
-	}
 
 	ModSample &sample = Samples[nSample];
+	if(!sample.HasSampleData())
+		return true;
 
 	for(auto &chn : m_PlayState.Chn)
 	{
@@ -1974,13 +2031,9 @@ SAMPLEINDEX CSoundFile::GetNextFreeSample(INSTRUMENTINDEX targetInstrument, SAMP
 	{
 		for(SAMPLEINDEX i = std::max(start, SAMPLEINDEX(1)); i <= GetModSpecifications().samplesMax; i++)
 		{
-			// Early exit for FM instruments
-			if(Samples[i].uFlags[CHN_ADLIB] && (targetInstrument == INSTRUMENTINDEX_INVALID || !IsSampleReferencedByInstrument(i, targetInstrument)))
-				continue;
-
 			// When loading into an instrument, ignore non-empty sample names. Else, only use this slot if the sample name is empty or we're in second pass.
-			if((i > GetNumSamples() && passes == 1)
-				|| (!Samples[i].HasSampleData() && (!m_szNames[i][0] || passes == 1 || targetInstrument != INSTRUMENTINDEX_INVALID))
+			if(i > GetNumSamples()
+				|| (!Samples[i].HasSampleData() && !Samples[i].uFlags[CHN_ADLIB] && (!m_szNames[i][0] || passes == 1 || targetInstrument != INSTRUMENTINDEX_INVALID))
 				|| (targetInstrument != INSTRUMENTINDEX_INVALID && IsSampleReferencedByInstrument(i, targetInstrument)))	// Not empty, but already used by this instrument. XXX this should only be done when replacing an instrument with a single sample! Otherwise it will use an inconsistent sample map!
 			{
 				// Empty slot, so it's a good candidate already.
@@ -2087,8 +2140,7 @@ bool CSoundFile::LoadExternalSample(SAMPLEINDEX smp, const mpt::PathString &file
 	if(f.IsValid())
 	{
 		const ModSample origSample = Samples[smp];
-		mpt::charbuf<MAX_SAMPLENAME> origName;
-		origName = m_szNames[smp];
+		mpt::charbuf<MAX_SAMPLENAME> origName = m_szNames[smp];
 
 		FileReader file = GetFileReader(f);
 		ok = ReadSampleFromFile(smp, file, false, allowInstrumentFormats);
@@ -2143,7 +2195,7 @@ void CSoundFile::PropagateXMAutoVibrato(INSTRUMENTINDEX ins, VibratoType type, u
 	// Propagate changes to all samples that belong to this instrument.
 	for(auto sample : referencedSamples)
 	{
-		if(sample <= m_nSamples)
+		if(sample <= GetNumSamples())
 		{
 			Samples[sample].nVibDepth = depth;
 			Samples[sample].nVibType = type;

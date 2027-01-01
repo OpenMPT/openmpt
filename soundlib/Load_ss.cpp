@@ -334,7 +334,7 @@ bool CSoundFile::ReadSS(FileReader &file, ModLoadingFlags loadFlags)
 	}
 
 	// Reading samples
-	m_nSamples = 15;
+	SetNumSamples(15);
 	for(SAMPLEINDEX smp = 1; smp <= 15; smp++)
 	{
 		const SSInstrument &ssInstr = fileHeader.instruments[smp - 1];

@@ -68,7 +68,7 @@ bool CSoundFile::ReadUAX(FileReader &file, ModLoadingFlags loadFlags)
 		}
 	}
 
-	if(m_nSamples != 0)
+	if(GetNumSamples() != 0)
 	{
 		m_ContainerType = ModContainerType::UAX;
 		Patterns.Insert(0, 64);

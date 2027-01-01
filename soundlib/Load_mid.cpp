@@ -308,7 +308,7 @@ uint32 CSoundFile::MapMidiInstrument(uint8 program, uint16 bank, uint8 midiChann
 		return 0;
 	}
 
-	m_nSamples++;
+	AddSamples(1);
 	pIns->wMidiBank = bank + 1;
 	pIns->nMidiProgram = program + 1;
 	pIns->nFadeOut = 1024;

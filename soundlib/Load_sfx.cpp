@@ -169,11 +169,11 @@ bool CSoundFile::ReadSFX(FileReader &file, ModLoadingFlags loadFlags)
 	if(file.Seek(0x3C) && file.ReadStruct(fileHeader) && fileHeader.IsValid(15))
 	{
 		InitializeGlobals(MOD_TYPE_SFX, 4);
-		m_nSamples = 15;
+		SetNumSamples(15);
 	} else if(file.Seek(0x7C) && file.ReadStruct(fileHeader) && fileHeader.IsValid(31))
 	{
 		InitializeGlobals(MOD_TYPE_SFX, 4);
-		m_nSamples = 31;
+		SetNumSamples(31);
 	} else
 	{
 		return false;
@@ -182,7 +182,7 @@ bool CSoundFile::ReadSFX(FileReader &file, ModLoadingFlags loadFlags)
 	uint32 sampleLen[31];
 
 	file.Rewind();
-	for(SAMPLEINDEX smp = 0; smp < m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 0; smp < GetNumSamples(); smp++)
 	{
 		sampleLen[smp] = file.ReadUint32BE();
 		if(sampleLen[smp] > 131072)
@@ -201,7 +201,7 @@ bool CSoundFile::ReadSFX(FileReader &file, ModLoadingFlags loadFlags)
 	SetupMODPanning(true);
 
 	uint32 invalidChars = 0;
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		SFXSampleHeader sampleHeader;
 
@@ -249,7 +249,7 @@ bool CSoundFile::ReadSFX(FileReader &file, ModLoadingFlags loadFlags)
 	ReadOrderFromArray(Order(), orderHeader.orderList, orderHeader.numOrders);
 
 	// SFX v2 / MMS modules have 4 extra bytes here for some reason
-	if(m_nSamples == 31)
+	if(GetNumSamples() == 31)
 		file.Skip(4);
 
 	uint8 lastNote[4] = {0};
@@ -353,7 +353,7 @@ bool CSoundFile::ReadSFX(FileReader &file, ModLoadingFlags loadFlags)
 						break;
 
 					case 0x5: // Increase volume
-						if(m.instr)
+						if(m.instr && m.instr <= GetNumSamples())
 						{
 							m.SetEffectCommand(CMD_VOLUME, std::min(ModCommand::PARAM(0x3F), static_cast<ModCommand::PARAM>((Samples[m.instr].nVolume / 4u) + m.param)));
 
@@ -371,7 +371,7 @@ bool CSoundFile::ReadSFX(FileReader &file, ModLoadingFlags loadFlags)
 						break;
 
 					case 0x6: // Decrease volume
-						if(m.instr)
+						if(m.instr && m.instr <= GetNumSamples())
 						{
 							m.command = CMD_VOLUME;
 							if((Samples[m.instr].nVolume / 4u) >= m.param)
@@ -433,7 +433,7 @@ bool CSoundFile::ReadSFX(FileReader &file, ModLoadingFlags loadFlags)
 	// Reading samples
 	if(loadFlags & loadSampleData)
 	{
-		for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+		for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 		{
 			if(!sampleLen[smp - 1])
 				continue;
@@ -448,8 +448,8 @@ bool CSoundFile::ReadSFX(FileReader &file, ModLoadingFlags loadFlags)
 		}
 	}
 
-	m_modFormat.formatName = m_nSamples == 15 ? MPT_UFORMAT("SoundFX 1.{}")(version) : UL_("SoundFX 2.0 / MultiMedia Sound");
-	m_modFormat.type = m_nSamples == 15 ? UL_("sfx") : UL_("sfx2");
+	m_modFormat.formatName = GetNumSamples() == 15 ? MPT_UFORMAT("SoundFX 1.{}")(version) : UL_("SoundFX 2.0 / MultiMedia Sound");
+	m_modFormat.type = GetNumSamples() == 15 ? UL_("sfx") : UL_("sfx2");
 	m_modFormat.charset = mpt::Charset::Amiga_no_C1;
 
 	return true;

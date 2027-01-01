@@ -654,8 +654,6 @@ void CModDoc::InitializeMod()
 	if(!m_SndFile.Patterns.IsValidPat(0))
 		m_SndFile.Patterns.Insert(0, 64);
 
-	Clear(m_SndFile.m_szNames);
-
 	m_SndFile.Order().SetDefaultTempoInt(125);
 	m_SndFile.Order().SetDefaultSpeed(6);
 
@@ -677,12 +675,12 @@ void CModDoc::InitializeMod()
 		m_SndFile.m_playBehaviour.set(kFT2MODTremoloRampWaveform);
 	}
 
+	m_SndFile.ChangeNumSamples((GetModType() == MOD_TYPE_MOD) ? 31 : 1);
+	for(SAMPLEINDEX smp = 1; smp <= m_SndFile.GetNumSamples(); smp++)
+	{
+		m_SndFile.GetSample(smp).Initialize(m_SndFile.GetType());
+	}
 	m_SndFile.m_szNames[1] = "untitled";
-	m_SndFile.m_nSamples = (GetModType() == MOD_TYPE_MOD) ? 31 : 1;
-
-	SampleEdit::ResetSamples(m_SndFile, SampleEdit::SmpResetInit);
-
-	m_SndFile.GetSample(1).Initialize(m_SndFile.GetType());
 
 	if(m_SndFile.GetType() == MOD_TYPE_XM)
 	{
@@ -1890,7 +1888,8 @@ void CModDoc::OnFileWaveConvert(ORDERINDEX nMinOrder, ORDERINDEX nMaxOrder, cons
 						}
 						if(!cancel)
 						{
-							if(GetNumSamples() < smp) m_SndFile.m_nSamples = smp;
+							if(GetNumSamples() < smp)
+								m_SndFile.ChangeNumSamples(smp);
 							GetSampleUndo().PrepareUndo(smp, sundo_replace, "Render To Sample");
 							if(m_SndFile.ReadSampleFromFile(smp, file, false))
 							{

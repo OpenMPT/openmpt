@@ -556,10 +556,10 @@ bool CSoundFile::ReadS3M(FileReader &file, ModLoadingFlags loadFlags)
 	}
 
 	// Reading sample headers
-	m_nSamples = std::min(static_cast<SAMPLEINDEX>(fileHeader.smpNum), static_cast<SAMPLEINDEX>(MAX_SAMPLES - 1));
+	SetNumSamples(std::min(static_cast<SAMPLEINDEX>(fileHeader.smpNum), static_cast<SAMPLEINDEX>(MAX_SAMPLES - 1)));
 	bool anySamples = false, anyADPCM = false;
 	uint16 gusAddresses = 0;
-	for(SAMPLEINDEX smp = 0; smp < m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 0; smp < GetNumSamples(); smp++)
 	{
 		S3MSampleHeader sampleHeader;
 

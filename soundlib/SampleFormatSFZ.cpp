@@ -822,8 +822,8 @@ bool CSoundFile::ReadSFZInstrument(INSTRUMENTINDEX nInstr, FileReader &file)
 				{
 					sample.sample16()[i] = generator(static_cast<int32>(i));
 				}
-				if(smp > m_nSamples)
-					m_nSamples = smp;
+				if(smp > GetNumSamples())
+					ChangeNumSamples(smp);
 				region.offset = 0;
 				region.loopMode = SFZRegion::LoopMode::kContinuous;
 				region.loopStart = 0;

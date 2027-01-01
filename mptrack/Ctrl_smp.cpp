@@ -333,7 +333,7 @@ void CCtrlSamples::RecalcLayout()
 bool CCtrlSamples::SetCurrentSample(SAMPLEINDEX nSmp, LONG lZoom, bool bUpdNum)
 {
 	if(m_sndFile.GetNumSamples() < 1)
-		m_sndFile.m_nSamples = 1;
+		m_sndFile.ChangeNumSamples(1);
 	if((nSmp < 1) || (nSmp > m_sndFile.GetNumSamples()))
 		return FALSE;
 

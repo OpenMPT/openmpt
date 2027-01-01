@@ -251,7 +251,7 @@ struct FLACDecoder
 		FLACDecoder &client = *static_cast<FLACDecoder *>(client_data);
 		if(client.m_sample > client.m_sndFile.GetNumSamples())
 		{
-			client.m_sndFile.m_nSamples = client.m_sample;
+			client.m_sndFile.ChangeNumSamples(client.m_sample);
 		}
 		ModSample &sample = client.m_sndFile.GetSample(client.m_sample);
 

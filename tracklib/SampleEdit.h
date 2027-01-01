@@ -26,13 +26,6 @@ struct ModChannel;
 namespace SampleEdit
 {
 
-enum ResetFlag
-{
-	SmpResetCompo,
-	SmpResetInit,
-	SmpResetVibrato,
-};
-
 std::pair<int, int> FindMinMax(const int8 *p, SmpLength numSamples, int numChannels);
 std::pair<int, int> FindMinMax(const int16 *p, SmpLength numSamples, int numChannels);
 
@@ -58,9 +51,6 @@ SmpLength RemoveRange(ModSample &smp, SmpLength selStart, SmpLength selEnd, Samp
 // Note: If resized sample is bigger, silence will be added to the sample's tail.
 // Return: Length of the new sample.
 SmpLength ResizeSample(ModSample &smp, const SmpLength newLength, CSoundFile &sndFile);
-
-// Resets samples.
-void ResetSamples(CSoundFile &sndFile, ResetFlag resetflag, SAMPLEINDEX minSample = SAMPLEINDEX_INVALID, SAMPLEINDEX maxSample = SAMPLEINDEX_INVALID);
 
 // Remove DC offset and normalize.
 // Return: If DC offset was removed, returns original offset value, zero otherwise.

@@ -1148,7 +1148,7 @@ void CModTree::UpdateView(ModTreeDocInfo &info, UpdateHint hint)
 
 				if(info.modDoc.IsSampleMuted(nSmp))
 					image += 2;
-				else if(info.samplesPlaying[nSmp])
+				else if(nSmp < info.samplesPlaying.size() && info.samplesPlaying[nSmp])
 					image++;
 
 				if(sample.uFlags[SMP_KEEPONDISK] && !sampleExists)
@@ -1223,7 +1223,7 @@ void CModTree::UpdateView(ModTreeDocInfo &info, UpdateHint hint)
 				wsprintf(s, _T("%3u: %s"), nIns, mpt::ToCString(sndFile.GetCharsetInternal(), sndFile.GetInstrumentName(nIns)).GetString());
 
 				int nImage = IMAGE_INSTRUMENTS;
-				if(info.instrumentsPlaying[nIns])
+				if(nIns < info.instrumentsPlaying.size() && info.instrumentsPlaying[nIns])
 					nImage = IMAGE_INSTRACTIVE;
 				if(!sndFile.Instruments[nIns] || info.modDoc.IsInstrumentMuted(nIns))
 					nImage = IMAGE_INSTRMUTE;
@@ -2834,8 +2834,8 @@ void CModTree::UpdatePlayPos(CModDoc &modDoc, Notification *pNotify)
 	// check whether the lists are actually visible (don't waste resources)
 	const bool updateSamples = IsItemExpanded(info->hSamples), updateInstruments = IsItemExpanded(info->hInstruments);
 
-	info->samplesPlaying.reset();
-	info->instrumentsPlaying.reset();
+	info->samplesPlaying.assign(sndFile.GetNumSamples() ? sndFile.GetNumSamples() + 1 : 0, false);
+	info->instrumentsPlaying.assign(sndFile.GetNumInstruments() ? sndFile.GetNumInstruments() + 1 : 0, false);
 
 	if(!updateSamples && !updateInstruments)
 		return;
@@ -2844,24 +2844,18 @@ void CModTree::UpdatePlayPos(CModDoc &modDoc, Notification *pNotify)
 	{
 		if(chn.pCurrentSample != nullptr && chn.nLength != 0 && chn.IsSamplePlaying())
 		{
-			if(updateSamples)
+			if(updateSamples && chn.pModSample != nullptr)
 			{
-				for(SAMPLEINDEX nSmp = sndFile.GetNumSamples(); nSmp >= 1; nSmp--)
-				{
-					if(chn.pModSample == &sndFile.GetSample(nSmp))
-					{
-						info->samplesPlaying.set(nSmp);
-						break;
-					}
-				}
+				if(SAMPLEINDEX sample = sndFile.GetSampleIndex(*chn.pModSample); sample < info->samplesPlaying.size())
+					info->samplesPlaying[sample] = true;
 			}
-			if(updateInstruments)
+			if(updateInstruments && chn.pModInstrument != nullptr)
 			{
 				for(INSTRUMENTINDEX nIns = sndFile.GetNumInstruments(); nIns >= 1; nIns--)
 				{
 					if(chn.pModInstrument == sndFile.Instruments[nIns])
 					{
-						info->instrumentsPlaying.set(nIns);
+						info->instrumentsPlaying[nIns] = true;
 						break;
 					}
 				}

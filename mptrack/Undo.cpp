@@ -384,10 +384,13 @@ CSampleUndo::~CSampleUndo()
 // Remove all undo steps for all samples.
 void CSampleUndo::ClearUndo()
 {
-	for(SAMPLEINDEX smp = 1; smp < MAX_SAMPLES; smp++)
+	for(size_t i = 0; i < UndoBuffer.size(); i++)
 	{
-		ClearUndo(UndoBuffer, smp);
-		ClearUndo(RedoBuffer, smp);
+		ClearUndo(UndoBuffer, static_cast<SAMPLEINDEX>(i + 1));
+	}
+	for(size_t i = 0; i < RedoBuffer.size(); i++)
+	{
+		ClearUndo(RedoBuffer, static_cast<SAMPLEINDEX>(i + 1));
 	}
 	UndoBuffer.clear();
 	RedoBuffer.clear();
@@ -817,9 +820,7 @@ size_t CSampleUndo::GetBufferCapacity(const undobuf_t &buffer) const
 // Ensure that the undo buffer is big enough for a given sample number
 bool CSampleUndo::SampleBufferExists(const undobuf_t &buffer, const SAMPLEINDEX smp) const
 {
-	if(smp == 0 || smp >= MAX_SAMPLES) return false;
-	if(smp <= buffer.size()) return true;
-	return false;
+	return smp > 0 && smp <= buffer.size();
 }
 
 // Get name of next undo item

@@ -193,7 +193,7 @@ bool CSoundFile::ReadNRU(FileReader &file, ModLoadingFlags loadFlags)
 	// Reading samples
 	if(!file.CanRead(headerResult.totalSampleSize))
 		return false;
-	m_nSamples = 31;
+	SetNumSamples(31);
 	for(SAMPLEINDEX smp = 1; smp <= 31; smp++)
 	{
 		const NRUSampleHeader &sample = fileHeader.sampleHeaders[smp - 1];
@@ -217,7 +217,7 @@ bool CSoundFile::ReadNRU(FileReader &file, ModLoadingFlags loadFlags)
 			SampleIO::mono,
 			SampleIO::bigEndian,
 			SampleIO::signedPCM)
-			.ReadSample(Samples[smp], file);
+			.ReadSample(mptSmp, file);
 	}
 
 	SetupMODPanning(true);

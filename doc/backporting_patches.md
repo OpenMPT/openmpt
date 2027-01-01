@@ -7,6 +7,19 @@ patches when backporting them to earlier branches of the codebase.
 
 This list is incomplete.
 
+OpenMPT 1.32 / libopenmpt 0.8
+-----------------------------
+ *  Replace `CSoundFile::SetNumSamples` / `CSoundFile::ChangeNumSamples` /
+    `CSoundFile::AddSamples` by directly manipulating `CSoundFile::m_nSamples`.
+
+OpenMPT 1.30 / libopenmpt 0.6
+-----------------------------
+ *  Replace `mpt::reconstruct` by `mpt::reset`.
+
+OpenMPT 1.29 / libopenmpt 0.6
+-----------------------------
+ *  Replace `mpt::reset` by `Clear`.
+
 OpenMPT 1.28 / libopenmpt 0.4
 -----------------------------
 

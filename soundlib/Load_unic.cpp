@@ -197,7 +197,7 @@ bool CSoundFile::ReadUNIC(FileReader &file, ModLoadingFlags loadFlags)
 	// Reading samples
 	if(!file.CanRead(headerValidationResult.totalSampleSize))
 		return false;
-	m_nSamples = 31;
+	SetNumSamples(31);
 	for(SAMPLEINDEX smp = 1; smp <= 31; smp++)
 	{
 		const MODSampleHeader &sampleHeader = fileHeader.sampleHeaders[smp - 1];

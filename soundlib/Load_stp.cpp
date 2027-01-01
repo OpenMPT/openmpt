@@ -90,10 +90,10 @@ MPT_BINARY_STRUCT(STPSampleHeader, 20)
 
 struct STPLoopInfo
 {
-	SmpLength loopStart;
-	SmpLength loopLength;
-	SAMPLEINDEX looped;
-	SAMPLEINDEX nonLooped;
+	SmpLength loopStart = 0;
+	SmpLength loopLength = 0;
+	SAMPLEINDEX looped = 0;
+	SAMPLEINDEX nonLooped = 0;
 };
 
 using STPLoopList = std::vector<STPLoopInfo>;
@@ -260,7 +260,6 @@ bool CSoundFile::ReadSTP(FileReader &file, ModLoadingFlags loadFlags)
 	m_modFormat.type = UL_("stp");
 	m_modFormat.charset = mpt::Charset::Amiga_no_C1;
 
-	m_nSamples = 0;
 	m_SongFlags.set(SONG_AUTO_TONEPORTA | SONG_AUTO_GLOBALVOL | SONG_AUTO_VIBRATO | SONG_AUTO_TREMOLO);
 
 	Order().SetDefaultSpeed(fileHeader.speed);
@@ -288,7 +287,7 @@ bool CSoundFile::ReadSTP(FileReader &file, ModLoadingFlags loadFlags)
 			chunkSize = file.ReadUint32BE() - 2;
 		FileReader chunk = file.ReadChunk(chunkSize);
 
-		samplesInFile = m_nSamples = std::max(m_nSamples, actualSmp);
+		SetNumSamples(samplesInFile = std::max(GetNumSamples(), actualSmp));
 
 		ModSample &mptSmp = Samples[actualSmp];
 		mptSmp.Initialize(MOD_TYPE_MOD);
@@ -339,8 +338,6 @@ bool CSoundFile::ReadSTP(FileReader &file, ModLoadingFlags loadFlags)
 			loopList.reserve(numLoops);
 
 			STPLoopInfo loop;
-			loop.looped = loop.nonLooped = 0;
-
 			if(numLoops == 0 && mptSmp.uFlags[CHN_LOOP])
 			{
 				loop.loopStart  = mptSmp.nLoopStart;
@@ -540,7 +537,7 @@ bool CSoundFile::ReadSTP(FileReader &file, ModLoadingFlags loadFlags)
 						if(m.param < loopList.size())
 						{
 							if(!loopList[m.param].looped && CanAddMoreSamples())
-								loopList[m.param].looped = ++m_nSamples;
+								loopList[m.param].looped = AddSamples(1);
 							m.instr = static_cast<ModCommand::INSTR>(loopList[m.param].looped);
 						}
 					}
@@ -556,7 +553,7 @@ bool CSoundFile::ReadSTP(FileReader &file, ModLoadingFlags loadFlags)
 						}
 						// switch to non-looped version of sample and create it if needed
 						if(!nonLooped[m.instr - 1] && CanAddMoreSamples())
-							nonLooped[m.instr - 1] = ++m_nSamples;
+							nonLooped[m.instr - 1] = AddSamples(1);
 						m.instr = static_cast<ModCommand::INSTR>(nonLooped[m.instr - 1]);
 					}
 					break;
@@ -568,7 +565,7 @@ bool CSoundFile::ReadSTP(FileReader &file, ModLoadingFlags loadFlags)
 						if(m.param < loopList.size())
 						{
 							if(!loopList[m.param].nonLooped && CanAddMoreSamples())
-								loopList[m.param].nonLooped = ++m_nSamples;
+								loopList[m.param].nonLooped = AddSamples(1);
 							m.instr = static_cast<ModCommand::INSTR>(loopList[m.param].nonLooped);
 						}
 					}

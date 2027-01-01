@@ -310,6 +310,7 @@ bool CSoundFile::ReadFAR(FileReader &file, ModLoadingFlags loadFlags)
 	uint8 sampleMap[8];	// Sample usage bitset
 	file.ReadArray(sampleMap);
 
+	Samples.reserve(65);
 	for(SAMPLEINDEX smp = 0; smp < 64; smp++)
 	{
 		if(!(sampleMap[smp >> 3] & (1 << (smp & 7))))
@@ -323,11 +324,11 @@ bool CSoundFile::ReadFAR(FileReader &file, ModLoadingFlags loadFlags)
 			return true;
 		}
 
-		m_nSamples = smp + 1;
-		ModSample &sample = Samples[m_nSamples];
-		m_szNames[m_nSamples] = mpt::String::ReadBuf(mpt::String::nullTerminated, sampleHeader.name);
+		SetNumSamples(smp + 1);
+		ModSample &sample = Samples[GetNumSamples()];
 		sampleHeader.ConvertToMPT(sample);
 		sampleHeader.GetSampleFormat().ReadSample(sample, file);
+		m_szNames[GetNumSamples()] = mpt::String::ReadBuf(mpt::String::nullTerminated, sampleHeader.name);
 	}
 	return true;
 }

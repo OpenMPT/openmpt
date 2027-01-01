@@ -157,7 +157,7 @@ bool CSoundFile::ReadTCB(FileReader &file, ModLoadingFlags loadFlags)
 	FileReader sampleHeaders1 = file.ReadChunk(16 * 4);
 	FileReader sampleHeaders2 = file.ReadChunk(16 * 8);
 	SampleIO sampleIO(SampleIO::_8bit, SampleIO::mono, SampleIO::bigEndian, SampleIO::unsignedPCM);
-	m_nSamples = 16;
+	SetNumSamples(16);
 	for(SAMPLEINDEX smp = 1; smp <= 16; smp++)
 	{
 		ModSample &mptSmp = Samples[smp];

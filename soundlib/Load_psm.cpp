@@ -552,7 +552,7 @@ bool CSoundFile::ReadPSM(FileReader &file, ModLoadingFlags loadFlags)
 				smp = static_cast<SAMPLEINDEX>(sampleHeader.sampleNumber + 1);
 				if(smp > 0 && smp < MAX_SAMPLES)
 				{
-					m_nSamples = std::max(m_nSamples, smp);
+					SetNumSamples(std::max(GetNumSamples(), smp));
 					sampleHeader.ConvertToMPT(Samples[smp]);
 					m_szNames[smp] = mpt::String::ReadBuf(mpt::String::nullTerminated, sampleHeader.sampleName);
 				}
@@ -566,7 +566,7 @@ bool CSoundFile::ReadPSM(FileReader &file, ModLoadingFlags loadFlags)
 				smp = static_cast<SAMPLEINDEX>(sampleHeader.sampleNumber + 1);
 				if(smp > 0 && smp < MAX_SAMPLES)
 				{
-					m_nSamples = std::max(m_nSamples, smp);
+					SetNumSamples(std::max(GetNumSamples(), smp));
 					sampleHeader.ConvertToMPT(Samples[smp]);
 					m_szNames[smp] = mpt::String::ReadBuf(mpt::String::nullTerminated, sampleHeader.sampleName);
 				}
@@ -1072,10 +1072,12 @@ bool CSoundFile::ReadPSM16(FileReader &file, ModLoadingFlags loadFlags)
 			}
 
 			const SAMPLEINDEX smp = sampleHeader.sampleNumber;
-			if(smp > 0 && smp < MAX_SAMPLES && !Samples[smp].HasSampleData())
-			{
-				m_nSamples = std::max(m_nSamples, smp);
+			if(smp < 1 || smp >= MAX_SAMPLES)
+				continue;
 
+			SetNumSamples(std::max(GetNumSamples(), smp));
+			if(!Samples[smp].HasSampleData())
+			{
 				sampleHeader.ConvertToMPT(Samples[smp]);
 				m_szNames[smp] = mpt::String::ReadBuf(mpt::String::nullTerminated, sampleHeader.name);
 

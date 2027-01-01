@@ -936,7 +936,8 @@ bool CSoundFile::ReadMED(FileReader &file, ModLoadingFlags loadFlags)
 	{
 		return false;
 	}
-	m_nInstruments = m_nSamples = songHeader.numSamples;
+	SetNumSamples(songHeader.numSamples);
+	m_nInstruments = songHeader.numSamples;
 
 	MMD0Exp expData{};
 	if(fileHeader.expDataOffset && file.Seek(fileHeader.expDataOffset))
@@ -1054,7 +1055,7 @@ bool CSoundFile::ReadMED(FileReader &file, ModLoadingFlags loadFlags)
 		{
 			if(!CanAddMoreSamples(numSamples - 1))
 				continue;
-			m_nSamples += static_cast<SAMPLEINDEX>(numSamples - 1);
+			AddSamples(numSamples - 1);
 			needInstruments = true;
 			static constexpr uint8 OctSampleMap[][8] =
 			{

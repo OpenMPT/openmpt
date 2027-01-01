@@ -403,7 +403,7 @@ bool CSoundFile::ReadAMS(FileReader &file, ModLoadingFlags loadFlags)
 	InitializeGlobals(MOD_TYPE_AMS, (fileHeader.channelConfig & 0x1F) + 1);
 
 	m_SongFlags = SONG_ITCOMPATGXX | SONG_ITOLDEFFECTS;
-	m_nSamples = fileHeader.numSamps;
+	SetNumSamples(fileHeader.numSamps);
 	SetupMODPanning(true);
 
 	m_modFormat.formatName = UL_("Extreme's Tracker");
@@ -879,6 +879,7 @@ bool CSoundFile::ReadAMS2(FileReader &file, ModLoadingFlags loadFlags)
 
 		// Sample headers - we will have to read them even for shadow samples, and we will have to load them several times,
 		// as it is possible that shadow samples use different sample settings like base frequency or panning.
+		Samples.reserve(Samples.size() + numSamples);
 		const SAMPLEINDEX firstSmp = GetNumSamples() + 1;
 		std::string sampleName;
 		for(SAMPLEINDEX smp = 0; smp < numSamples; smp++)
@@ -886,7 +887,7 @@ bool CSoundFile::ReadAMS2(FileReader &file, ModLoadingFlags loadFlags)
 			file.ReadSizedString<uint8le, mpt::String::spacePadded>(sampleName);
 			AMS2SampleHeader sampleHeader;
 			file.ReadStruct(sampleHeader);
-			if(firstSmp + smp >= MAX_SAMPLES)
+			if(AddSamples(1) != firstSmp + smp)
 				continue;
 
 			sampleHeader.ConvertToMPT(Samples[firstSmp + smp]);
@@ -897,9 +898,7 @@ bool CSoundFile::ReadAMS2(FileReader &file, ModLoadingFlags loadFlags)
 				| ((sampleHeader.flags & AMS2SampleHeader::smpPacked) ? packStatusMask : 0);
 			sampleSettings.push_back(settings);
 		}
-
 		firstSample.push_back(firstSmp);
-		m_nSamples = static_cast<SAMPLEINDEX>(std::min(MAX_SAMPLES - 1, GetNumSamples() + numSamples));
 	}
 
 	// Text
@@ -993,7 +992,7 @@ bool CSoundFile::ReadAMS2(FileReader &file, ModLoadingFlags loadFlags)
 		{
 			// Only load samples that aren't part of a shadow instrument
 			SampleIO(
-				(Samples[smp + 1].uFlags & CHN_16BIT) ? SampleIO::_16bit : SampleIO::_8bit,
+				Samples[smp + 1].uFlags[CHN_16BIT] ? SampleIO::_16bit : SampleIO::_8bit,
 				SampleIO::mono,
 				SampleIO::littleEndian,
 				(sampleSettings[smp] & packStatusMask) ? SampleIO::AMS : SampleIO::signedPCM)

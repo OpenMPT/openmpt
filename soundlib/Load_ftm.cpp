@@ -132,8 +132,8 @@ bool CSoundFile::ReadFTM(FileReader &file, ModLoadingFlags loadFlags)
 	m_songName = mpt::String::ReadBuf(mpt::String::nullTerminated, fileHeader.title);
 	m_songArtist = mpt::ToUnicode(mpt::Charset::Amiga_no_C1, mpt::String::ReadBuf(mpt::String::nullTerminated, fileHeader.artist));
 
-	m_nSamples = fileHeader.numSamples;
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	SetNumSamples(fileHeader.numSamples);
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		Samples[smp].Initialize(MOD_TYPE_MOD);
 		FTMSampleHeader sampleHeader;
@@ -459,7 +459,7 @@ bool CSoundFile::ReadFTM(FileReader &file, ModLoadingFlags loadFlags)
 
 	if((loadFlags & loadSampleData) && moduleWithSamples)
 	{
-		for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+		for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 		{
 			if(!m_szNames[smp][0])
 				continue;

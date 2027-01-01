@@ -236,6 +236,9 @@ bool CSoundFile::ReadOpusSample(SAMPLEINDEX sample, FileReader &file)
 	}
 
 	DestroySampleThreadsafe(sample);
+	if(GetNumSamples() < sample)
+		ChangeNumSamples(sample);
+
 	ModSample &mptSample = Samples[sample];
 	mptSample.Initialize();
 	mptSample.nC5Speed = rate;

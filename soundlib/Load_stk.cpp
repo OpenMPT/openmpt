@@ -154,7 +154,7 @@ bool CSoundFile::ReadSTK(FileReader &file, ModLoadingFlags loadFlags)
 
 	bool hasDiskNames = true;
 	SmpLength totalSampleLen = 0;
-	m_nSamples = 15;
+	SetNumSamples(15);
 
 	for(SAMPLEINDEX smp = 1; smp <= 15; smp++)
 	{

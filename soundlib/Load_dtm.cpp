@@ -338,8 +338,8 @@ bool CSoundFile::ReadDTM(FileReader &file, ModLoadingFlags loadFlags)
 		{
 			return false;
 		}
-		
-		m_nSamples = numSamples;
+
+		SetNumSamples(numSamples);
 		for(SAMPLEINDEX smp = 1; smp <= numSamples; smp++)
 		{
 			SAMPLEINDEX realSample = newSamples ? (chunk.ReadUint16BE() + 1u) : smp;
@@ -349,16 +349,16 @@ bool CSoundFile::ReadDTM(FileReader &file, ModLoadingFlags loadFlags)
 			{
 				continue;
 			}
-			m_nSamples = std::max(m_nSamples, realSample);
+			SetNumSamples(std::max(GetNumSamples(), realSample));
 			ModSample &mptSmp = Samples[realSample];
 			dtmSample.ConvertToMPT(mptSmp, fileHeader.forcedSampleRate, patternFormat);
 			m_szNames[realSample] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, dtmSample.name);
 		}
-	
+
 		if(chunk.ReadUint16BE() == 0x0004)
 		{
 			// Digital Home Studio instruments
-			m_nInstruments = std::min(static_cast<INSTRUMENTINDEX>(m_nSamples), static_cast<INSTRUMENTINDEX>(MAX_INSTRUMENTS - 1));
+			m_nInstruments = std::min(static_cast<INSTRUMENTINDEX>(GetNumSamples()), static_cast<INSTRUMENTINDEX>(MAX_INSTRUMENTS - 1));
 
 			FileReader envChunk = chunks.GetChunk(DTMChunk::idIENV);
 			while(chunk.CanRead(sizeof(DTMInstrument)))

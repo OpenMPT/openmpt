@@ -98,7 +98,6 @@ bool CSoundFile::ReadETX(FileReader &file, ModLoadingFlags loadFlags)
 	m_SongFlags.set(SONG_IMPORTED);
 	m_playBehaviour.reset(kST3EffectMemory);
 	m_nMinPeriod = 218;  // Highest possible sample playback rate appears to be 65535 Hz
-	m_nSamples = 128;
 	Order().SetDefaultTempoInt(fileHeader.tempo);
 	Order().SetDefaultSpeed(6);
 
@@ -151,7 +150,8 @@ bool CSoundFile::ReadETX(FileReader &file, ModLoadingFlags loadFlags)
 	if(!file.Seek(fileHeader.sampleHeadersOffset))
 		return false;
 	FileReader sampleHeaderChunk = file.ReadChunk(128 * sizeof(ETXSampleHeader));
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	SetNumSamples(128);
+	for(SAMPLEINDEX smp = 1; smp <= 128; smp++)
 	{
 		ETXSampleHeader sampleHeader;
 		sampleHeaderChunk.ReadStruct(sampleHeader);

@@ -240,7 +240,6 @@ bool CSoundFile::ReadDSym(FileReader &file, ModLoadingFlags loadFlags)
 	InitializeGlobals(MOD_TYPE_MOD, fileHeader.numChannels);
 	m_SongFlags.set(SONG_IMPORTED | SONG_AMIGALIMITS);
 	m_SongFlags.reset(SONG_ISAMIGA);
-	m_nSamples = 63;
 
 	for(CHANNELINDEX chn = 0; chn < GetNumChannels(); chn++)
 	{
@@ -248,7 +247,8 @@ bool CSoundFile::ReadDSym(FileReader &file, ModLoadingFlags loadFlags)
 	}
 
 	uint8 sampleNameLength[64] = {};
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	SetNumSamples(63);
+	for(SAMPLEINDEX smp = 1; smp <= 63; smp++)
 	{
 		Samples[smp].Initialize(MOD_TYPE_MOD);
 		sampleNameLength[smp] = file.ReadUint8();
@@ -469,7 +469,7 @@ bool CSoundFile::ReadDSym(FileReader &file, ModLoadingFlags loadFlags)
 		}
 	}
 
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		file.ReadString<mpt::String::maybeNullTerminated>(m_szNames[smp], sampleNameLength[smp] & 0x3F);
 

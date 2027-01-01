@@ -162,7 +162,7 @@ bool CSoundFile::ReadPLM(FileReader &file, ModLoadingFlags loadFlags)
 	{
 		ChnSettings[chn].nPan = fileHeader.panPos[chn] * 0x11;
 	}
-	m_nSamples = fileHeader.numSamples;
+	SetNumSamples(fileHeader.numSamples);
 
 	std::vector<PLMOrderItem> order(fileHeader.numOrders);
 	file.ReadVector(order, fileHeader.numOrders);

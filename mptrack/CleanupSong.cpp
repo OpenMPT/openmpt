@@ -1031,7 +1031,18 @@ bool CModCleanupDlg::ResetVariables()
 	}
 
 	// reset samples
-	SampleEdit::ResetSamples(sndFile, SampleEdit::SmpResetCompo);
+	for(SAMPLEINDEX i = 1; i <= sndFile.GetNumSamples(); i++)
+	{
+		ModSample &sample = sndFile.GetSample(i);
+		sample.nPan = 128;
+		sample.nGlobalVol = 64;
+		sample.nVolume = 256;
+		sample.nVibDepth = 0;
+		sample.nVibRate = 0;
+		sample.nVibSweep = 0;
+		sample.nVibType = VIB_SINE;
+		sample.uFlags.reset(CHN_PANNING | SMP_NODEFAULTVOLUME);
+	}
 
 	cs.Leave();
 	EndWaitCursor();
@@ -1079,13 +1090,9 @@ bool CModCleanupDlg::RemoveAllSamples()
 {
 	CSoundFile &sndFile = modDoc.GetSoundFile();
 
-	if (sndFile.GetNumSamples() == 0) return false;
-
-	std::vector<bool> keepSamples(sndFile.GetNumSamples() + 1, false);
-	sndFile.RemoveSelectedSamples(keepSamples);
-
-	SampleEdit::ResetSamples(sndFile, SampleEdit::SmpResetInit, 1, MAX_SAMPLES - 1);
-
+	sndFile.ChangeNumSamples(1);
+	sndFile.GetSample(1).Initialize(sndFile.GetType());
+	sndFile.m_szNames[1] = "";
 	return true;
 }
 

@@ -43,8 +43,8 @@ struct ModTreeDocInfo
 	ORDERINDEX ordSel = ORDERINDEX_INVALID;
 	SEQUENCEINDEX seqSel = SEQUENCEINDEX_INVALID;
 
-	std::bitset<MAX_SAMPLES> samplesPlaying;
-	std::bitset<MAX_INSTRUMENTS> instrumentsPlaying;
+	std::vector<bool> samplesPlaying;
+	std::vector<bool> instrumentsPlaying;
 
 	ModTreeDocInfo(CModDoc &modDoc);
 };

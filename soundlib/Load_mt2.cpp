@@ -459,7 +459,7 @@ bool CSoundFile::ReadMT2(FileReader &file, ModLoadingFlags loadFlags)
 	Order().SetDefaultTempoInt(125);
 	m_SongFlags = SONG_LINEARSLIDES | SONG_ITCOMPATGXX | SONG_EXFILTERRANGE;
 	m_nInstruments = fileHeader.numInstruments;
-	m_nSamples = fileHeader.numSamples;
+	SetNumSamples(fileHeader.numSamples);
 	m_nDefaultRowsPerBeat = Clamp<uint8, uint8>(fileHeader.linesPerBeat, 1, 32);
 	m_nDefaultRowsPerMeasure = m_nDefaultRowsPerBeat * 4;
 	m_nVSTiVolume = 48;
@@ -1098,7 +1098,7 @@ bool CSoundFile::ReadMT2(FileReader &file, ModLoadingFlags loadFlags)
 					const MT2Group &group = groups[insHeader.groupMap[note]];
 					SAMPLEINDEX sample = group.sample + 1;
 					mptIns->Keyboard[note + 11 + NOTE_MIN] = sample;
-					if(sample > 0 && sample <= m_nSamples)
+					if(sample > 0 && sample <= GetNumSamples())
 					{
 						ModSample &mptSmp = Samples[sample];
 						mptSmp.nVibType = static_cast<VibratoType>(insHeader.vibtype & 3); // In fact, MT2 only implements sine vibrato
@@ -1126,7 +1126,7 @@ bool CSoundFile::ReadMT2(FileReader &file, ModLoadingFlags loadFlags)
 		return true;
 
 	// Read sample data
-	for(SAMPLEINDEX i = 0; i < m_nSamples; i++)
+	for(SAMPLEINDEX i = 0; i < GetNumSamples(); i++)
 	{
 		ModSample &mptSmp = Samples[i + 1];
 		mptSmp.Transpose(-(mptSmp.RelativeTone - 49 - (mptSmp.nFineTune / 128.0)) / 12.0);

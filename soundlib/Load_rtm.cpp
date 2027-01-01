@@ -417,7 +417,7 @@ bool CSoundFile::ReadRTM(FileReader& file, ModLoadingFlags loadFlags)
 		file.ReadStructPartial(insHeader, objectHeader.objectSize);
 		if(!AllocateInstrument(instr))
 			return false;
-		insHeader.ConvertToMPT(*Instruments[instr], m_nSamples + 1);
+		insHeader.ConvertToMPT(*Instruments[instr], GetNumSamples() + 1);
 		Instruments[instr]->name = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, objectHeader.name);
 		for(SAMPLEINDEX smp = 0; smp < insHeader.numSamples; smp++)
 		{
@@ -429,9 +429,9 @@ bool CSoundFile::ReadRTM(FileReader& file, ModLoadingFlags loadFlags)
 			FileReader sampleData = file.ReadChunk(smpHeader.length);
 			if(!CanAddMoreSamples())
 				continue;
-			ModSample &mptSmp = Samples[++m_nSamples];
+			ModSample &mptSmp = Samples[AddSamples(1)];
 			smpHeader.ConvertToMPT(mptSmp, insHeader);
-			m_szNames[m_nSamples] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, smpObjectHeader.name);
+			m_szNames[GetNumSamples()] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, smpObjectHeader.name);
 			if(loadFlags & loadSampleData)
 				smpHeader.GetSampleFormat().ReadSample(mptSmp, sampleData);
 		}

@@ -98,7 +98,6 @@ bool CSoundFile::ReadCBA(FileReader &file, ModLoadingFlags loadFlags)
 	m_SongFlags.set(SONG_IMPORTED);
 	m_playBehaviour.set(kST3SampleSwap);  // AFTERMIX.CBA, pattern 53
 	m_nMixLevels = MixLevels::CompatibleFT2;
-	m_nSamples = fileHeader.numSamples;
 	m_songName = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, fileHeader.title);
 	Order().SetDefaultTempoInt(fileHeader.tempo);
 	Order().SetDefaultSpeed(fileHeader.speed);
@@ -109,7 +108,8 @@ bool CSoundFile::ReadCBA(FileReader &file, ModLoadingFlags loadFlags)
 		ChnSettings[chn].nPan = fileHeader.panPos[chn] * 2;
 	}
 
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	SetNumSamples(fileHeader.numSamples);
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		CBASampleHeader sampleHeader;
 		file.ReadStruct(sampleHeader);
@@ -154,7 +154,7 @@ bool CSoundFile::ReadCBA(FileReader &file, ModLoadingFlags loadFlags)
 		}
 	}
 
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		if(loadFlags & loadSampleData)
 		{

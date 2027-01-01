@@ -1816,7 +1816,8 @@ bool CDLSBank::ExtractSample(CSoundFile &sndFile, SAMPLEINDEX nSample, uint32 nI
 		sndFile.DestroySample(nSample);
 		uint32 nWaveLink = dlsIns.Regions[nRgn].nWaveLink;
 		ModSample &sample = sndFile.GetSample(nSample);
-		if (sndFile.m_nSamples < nSample) sndFile.m_nSamples = nSample;
+		if (sndFile.GetNumSamples() < nSample)
+			sndFile.ChangeNumSamples(nSample);
 		if (nWaveLink < m_SamplesEx.size())
 		{
 			const DLSSAMPLEEX &p = m_SamplesEx[nWaveLink];
@@ -2201,7 +2202,8 @@ bool CDLSBank::ExtractInstrument(CSoundFile &sndFile, INSTRUMENTINDEX nInstr, ui
 			{
 				nextSample = sndFile.GetNextFreeSample(nInstr, nextSample + 1);
 				if (nextSample == SAMPLEINDEX_INVALID) break;
-				if (nextSample > sndFile.GetNumSamples()) sndFile.m_nSamples = nextSample;
+				if (nextSample > sndFile.GetNumSamples())
+					sndFile.ChangeNumSamples(nextSample);
 				nSmp = nextSample;
 				nLoadedSmp++;
 			}

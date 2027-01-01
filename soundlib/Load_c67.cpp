@@ -167,7 +167,7 @@ bool CSoundFile::ReadC67(FileReader &file, ModLoadingFlags loadFlags)
 	Order().SetDefaultSpeed(fileHeader.speed);
 	Order().SetDefaultTempoInt(143);
 	Order().SetRestartPos(fileHeader.restartPos);
-	m_nSamples = 64;
+	SetNumSamples(64);
 	m_playBehaviour.set(kOPLBeatingOscillators);
 	m_SongFlags.set(SONG_IMPORTED);
 

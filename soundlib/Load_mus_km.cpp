@@ -171,15 +171,14 @@ bool CSoundFile::ReadMUS_KM(FileReader &file, ModLoadingFlags loadFlags)
 
 	InitializeGlobals(MOD_TYPE_MOD, 4);
 	m_SongFlags = SONG_AMIGALIMITS | SONG_IMPORTED | SONG_FORMAT_NO_VOLCOL | SONG_ISAMIGA;  // Yes, those were not Amiga games but the format fully conforms to Amiga limits, so allow the Amiga Resampler to be used.
-	m_nSamples = 0;
 
 	static constexpr uint16 MUS_SAMPLE_UNUSED = 255;  // Sentinel value to check if a sample needs to be duplicated
+	Samples.reserve(std::min(mpt::saturate_cast<SAMPLEINDEX>(1 + sampleChunks.size()), SAMPLEINDEX(255)));
 	for(auto &chunk : sampleChunks)
 	{
 		if(!CanAddMoreSamples())
 			break;
-		m_nSamples++;
-		ModSample &mptSample = Samples[m_nSamples];
+		ModSample &mptSample = Samples[AddSamples(1)];
 		mptSample.Initialize(MOD_TYPE_MOD);
 
 		KMSampleHeader sampleHeader;
@@ -187,7 +186,7 @@ bool CSoundFile::ReadMUS_KM(FileReader &file, ModLoadingFlags loadFlags)
 		   || !IsValidKMString(sampleHeader.name))
 			return false;
 
-		m_szNames[m_nSamples] = sampleHeader.name;
+		m_szNames[GetNumSamples()] = sampleHeader.name;
 		mptSample.nLoopEnd = mptSample.nLength = sampleHeader.size;
 		mptSample.nLoopStart = sampleHeader.loopStart;
 		mptSample.uFlags.set(CHN_LOOP);
@@ -237,7 +236,7 @@ bool CSoundFile::ReadMUS_KM(FileReader &file, ModLoadingFlags loadFlags)
 			const uint16 volume = srcSample.volume * 4u;
 
 			SAMPLEINDEX copyFrom = 0;
-			for(SAMPLEINDEX srcSmp = 1; srcSmp <= m_nSamples; srcSmp++)
+			for(SAMPLEINDEX srcSmp = 1; srcSmp <= GetNumSamples(); srcSmp++)
 			{
 				if(srcName != m_szNames[srcSmp])
 					continue;
@@ -259,16 +258,14 @@ bool CSoundFile::ReadMUS_KM(FileReader &file, ModLoadingFlags loadFlags)
 			}
 			if(copyFrom && CanAddMoreSamples())
 			{
-				m_nSamples++;
-				sampleMap[smp] = m_nSamples;
+				sampleMap[smp] = AddSamples(1);
 				const auto &smpFrom = Samples[copyFrom];
-				auto &newSample = Samples[m_nSamples];
-				newSample.FreeSample();
+				auto &newSample = Samples[GetNumSamples()];
 				newSample = smpFrom;
 				newSample.nFineTune = finetune;
 				newSample.nVolume = volume;
 				newSample.CopyWaveform(smpFrom);
-				m_szNames[m_nSamples] = m_szNames[copyFrom];
+				m_szNames[GetNumSamples()] = m_szNames[copyFrom];
 			}
 		}
 

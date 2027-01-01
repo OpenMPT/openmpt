@@ -440,7 +440,7 @@ bool CSoundFile::MixChannel(int count, ModChannel &chn, CHANNELINDEX channel, bo
 				addToMix = false;
 			}
 #ifdef MODPLUG_TRACKER
-			else if(m_SamplePlayLengths != nullptr)
+			else if(m_SamplePlayLengths != nullptr && chn.pModSample != nullptr)
 			{
 				// Detecting the longest play time for each sample for optimization
 				SmpLength pos = chn.position.GetUInt();
@@ -449,7 +449,7 @@ bool CSoundFile::MixChannel(int count, ModChannel &chn, CHANNELINDEX channel, bo
 				{
 					pos = chn.position.GetUInt();
 				}
-				size_t smp = std::distance(static_cast<const ModSample*>(static_cast<std::decay<decltype(Samples)>::type>(Samples)), chn.pModSample);
+				SAMPLEINDEX smp = GetSampleIndex(*chn.pModSample);
 				if(smp < m_SamplePlayLengths->size())
 				{
 					(*m_SamplePlayLengths)[smp] = std::max((*m_SamplePlayLengths)[smp], pos);
@@ -506,10 +506,10 @@ bool CSoundFile::MixChannel(int count, ModChannel &chn, CHANNELINDEX channel, bo
 				// ProTracker compatibility: Instrument changes without a note do not happen instantly, but rather when the sample loop has finished playing.
 				// Test case: PTInstrSwap.mod, PTSwapNoLoop.mod
 #ifdef MODPLUG_TRACKER
-				if(m_SamplePlayLengths != nullptr)
+				if(m_SamplePlayLengths != nullptr && chn.pModSample != nullptr)
 				{
 					// Even if the sample was playing at zero volume, we need to retain its full length for correct sample swap timing
-					size_t smp = std::distance(static_cast<const ModSample *>(static_cast<std::decay<decltype(Samples)>::type>(Samples)), chn.pModSample);
+					SAMPLEINDEX smp = GetSampleIndex(*chn.pModSample);
 					if(smp < m_SamplePlayLengths->size())
 					{
 						(*m_SamplePlayLengths)[smp] = std::max((*m_SamplePlayLengths)[smp], std::min(chn.nLength, chn.position.GetUInt()));

@@ -803,7 +803,7 @@ void CViewComments::OnPasteNames()
 	if(m_nListId == IDC_LIST_SAMPLES)
 	{
 		if(sndFile.GetNumSamples() < names.size())
-			sndFile.m_nSamples = std::min(sndFile.GetModSpecifications().samplesMax, mpt::saturate_cast<SAMPLEINDEX>(names.size()));
+			sndFile.ChangeNumSamples(std::min(sndFile.GetModSpecifications().samplesMax, mpt::saturate_cast<SAMPLEINDEX>(names.size())));
 
 		for(SAMPLEINDEX i = 1; i <= sndFile.GetNumSamples(); i++)
 		{

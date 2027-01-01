@@ -379,7 +379,7 @@ bool CSoundFile::ReadDBM(FileReader &file, ModLoadingFlags loadFlags)
 	InitializeGlobals(MOD_TYPE_DBM, Clamp<uint16, uint16>(infoData.channels, 1, MAX_BASECHANNELS));  // Note: MAX_BASECHANNELS is currently 192, but DBPro 3 apparently supports up to 254 channels.
 	m_SongFlags = SONG_ITCOMPATGXX | SONG_ITOLDEFFECTS;
 	m_nInstruments = std::min(static_cast<INSTRUMENTINDEX>(infoData.instruments), static_cast<INSTRUMENTINDEX>(MAX_INSTRUMENTS - 1));
-	m_nSamples = std::min(static_cast<SAMPLEINDEX>(infoData.samples), static_cast<SAMPLEINDEX>(MAX_SAMPLES - 1));
+	SetNumSamples(std::min(static_cast<SAMPLEINDEX>(infoData.samples), static_cast<SAMPLEINDEX>(MAX_SAMPLES - 1)));
 	m_playBehaviour.set(kSlidesAtSpeed1);
 	m_playBehaviour.reset(kITVibratoTremoloPanbrello);
 	m_playBehaviour.reset(kITArpeggio);
@@ -458,16 +458,19 @@ bool CSoundFile::ReadDBM(FileReader &file, ModLoadingFlags loadFlags)
 					|| mptSmp.nC5Speed != origSmp.nC5Speed)
 				{
 					// Need to duplicate
-					mappedSample = ++m_nSamples;
+					mappedSample = AddSamples(1);
 					copySample.emplace(mappedSample, instrHeader.sample);
 				}
 			}
 			ModInstrument *mptIns = AllocateInstrument(i, mappedSample);
-			if(mptIns == nullptr || mappedSample >= MAX_SAMPLES)
-				continue;
-
+			if(mptIns == nullptr)
+				break;
 			instrHeader.ConvertToMPT(*mptIns);
+
 			// Sample Info
+			if(mappedSample == 0 || mappedSample >= MAX_SAMPLES)
+				continue;
+			SetNumSamples(std::max(GetNumSamples(), mappedSample));
 			instrHeader.ConvertToMPT(Samples[mappedSample]);
 			m_szNames[mappedSample] = mptIns->name;
 			sampleUsed.insert(mappedSample);
@@ -701,7 +704,7 @@ bool CSoundFile::ReadDBM(FileReader &file, ModLoadingFlags loadFlags)
 #if defined(MPT_ENABLE_MP3_SAMPLES) && 0
 	// Compressed samples - this does not quite work yet...
 	FileReader mpegChunk = chunks.GetChunk(DBMChunk::idMPEG);
-	if(mpegChunk.IsValid() && (loadFlags & loadSampleData))
+	if(mpegChunk.IsValid() && (loadFlags & loadSampleData) && GetNumSamples() >= 1)
 	{
 		for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 		{

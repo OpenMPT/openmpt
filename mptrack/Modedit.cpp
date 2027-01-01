@@ -341,7 +341,7 @@ SAMPLEINDEX CModDoc::ReArrangeSamples(const std::vector<SAMPLEINDEX> &newOrder)
 	}
 
 	// Now, create new sample list.
-	m_SndFile.m_nSamples = std::max(m_SndFile.m_nSamples, newNumSamples);  // Avoid assertions when using GetSample()...
+	m_SndFile.ChangeNumSamples(std::max(m_SndFile.GetNumSamples(), newNumSamples));
 	for(SAMPLEINDEX i = 0; i < newNumSamples; i++)
 	{
 		const SAMPLEINDEX origSlot = newOrder[i];
@@ -393,7 +393,7 @@ SAMPLEINDEX CModDoc::ReArrangeSamples(const std::vector<SAMPLEINDEX> &newOrder)
 		}
 	}
 
-	m_SndFile.m_nSamples = newNumSamples;
+	m_SndFile.ChangeNumSamples(newNumSamples);
 
 	if(m_SndFile.GetNumInstruments())
 	{
@@ -556,7 +556,7 @@ bool CModDoc::ConvertSamplesToInstruments()
 
 	// If there is no actual sample data, don't bother creating any instruments
 	bool anySamples = false;
-	for(SAMPLEINDEX smp = 1; smp <= m_SndFile.m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= m_SndFile.GetNumSamples(); smp++)
 	{
 		if(m_SndFile.GetSample(smp).HasSampleData())
 		{
@@ -706,10 +706,10 @@ SAMPLEINDEX CModDoc::InsertSample()
 		return SAMPLEINDEX_INVALID;
 	}
 	const bool newSlot = (i > m_SndFile.GetNumSamples());
+	if(newSlot)
+		m_SndFile.ChangeNumSamples(i);
 	if(newSlot || !m_SndFile.m_szNames[i][0])
 		m_SndFile.m_szNames[i] = "untitled";
-	if(newSlot)
-		m_SndFile.m_nSamples = i;
 	m_SndFile.GetSample(i).Initialize(m_SndFile.GetType());
 
 	m_SndFile.ResetSamplePath(i);
@@ -897,7 +897,7 @@ bool CModDoc::RemoveSample(SAMPLEINDEX nSmp)
 		      && (!m_SndFile.m_szNames[m_SndFile.GetNumSamples()][0])
 		      && (!m_SndFile.GetSample(m_SndFile.GetNumSamples()).HasSampleData()))
 		{
-			m_SndFile.m_nSamples--;
+			m_SndFile.ChangeNumSamples(GetNumSamples() - 1);
 		}
 		SetModified();
 

@@ -108,8 +108,7 @@ bool CSoundFile::ReadWAV(FileReader &file, ModLoadingFlags loadFlags)
 	}
 	Order().resize(numOrders, 1);
 
-	m_nSamples = wavFile.GetNumChannels();
-	m_nInstruments = 0;
+	SetNumSamples(wavFile.GetNumChannels());
 	Order().SetDefaultSpeed(ticksPerRow);
 	Order().SetDefaultTempoInt(125);
 	m_SongFlags = SONG_LINEARSLIDES;

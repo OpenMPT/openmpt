@@ -316,8 +316,7 @@ bool CSoundFile::ReadITP(FileReader &file, ModLoadingFlags loadFlags)
 	// Load embedded samples
 
 	// Read original number of samples
-	m_nSamples = static_cast<SAMPLEINDEX>(file.ReadUint32LE());
-	LimitMax(m_nSamples, SAMPLEINDEX(MAX_SAMPLES - 1));
+	SetNumSamples(static_cast<SAMPLEINDEX>(std::min(file.ReadUint32LE(), uint32(MAX_SAMPLES - 1))));
 
 	// Read number of embedded samples - at most as many as there are real samples in a valid file
 	uint32 embeddedSamples = file.ReadUint32LE();

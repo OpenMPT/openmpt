@@ -836,7 +836,7 @@ bool CSoundFile::ReadAM(FileReader &file, ModLoadingFlags loadFlags)
 				continue;
 			}
 
-			instrHeader.ConvertToMPT(*pIns, m_nSamples);
+			instrHeader.ConvertToMPT(*pIns, GetNumSamples());
 
 			// read sample sub-chunks - this is a rather "flat" format compared to RIFF AM and has no nested RIFF chunks.
 			for(size_t samples = 0; samples < instrHeader.numSamples; samples++)
@@ -844,19 +844,13 @@ bool CSoundFile::ReadAM(FileReader &file, ModLoadingFlags loadFlags)
 				AMFFSampleHeader sampleHeader;
 
 				if(!CanAddMoreSamples() || !chunk.ReadStruct(sampleHeader))
-				{
 					continue;
-				}
-
-				const SAMPLEINDEX smp = ++m_nSamples;
-
 				if(sampleHeader.id != AMFFRiffChunk::idSAMP)
-				{
 					continue;
-				}
 
-				m_szNames[smp] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, sampleHeader.name);
+				const SAMPLEINDEX smp = AddSamples(1);
 				sampleHeader.ConvertToMPT(instrHeader, Samples[smp]);
+				m_szNames[smp] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, sampleHeader.name);
 				if(loadFlags & loadSampleData)
 					sampleHeader.GetSampleFormat().ReadSample(Samples[smp], chunk);
 				else
@@ -897,7 +891,7 @@ bool CSoundFile::ReadAM(FileReader &file, ModLoadingFlags loadFlags)
 				continue;
 			}
 
-			instrHeader.ConvertToMPT(*pIns, m_nSamples);
+			instrHeader.ConvertToMPT(*pIns, GetNumSamples());
 
 			// Read sample sub-chunks (RIFF nesting ftw)
 			auto sampleChunks = chunk.ReadChunks<AMFFRiffChunk>(2).GetAllChunks(AMFFRiffChunk::idRIFF);
@@ -916,7 +910,7 @@ bool CSoundFile::ReadAM(FileReader &file, ModLoadingFlags loadFlags)
 					break;
 				}
 
-				const SAMPLEINDEX smp = ++m_nSamples;
+				const SAMPLEINDEX smp = AddSamples(1);
 
 				// Aaand even more nested chunks! Great, innit?
 				AMFFRiffChunk sampleHeaderChunk;
@@ -933,9 +927,8 @@ bool CSoundFile::ReadAM(FileReader &file, ModLoadingFlags loadFlags)
 					break;
 				}
 
-				m_szNames[smp] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, sampleHeader.name);
-
 				sampleHeader.ConvertToMPT(instrHeader, Samples[smp]);
+				m_szNames[smp] = mpt::String::ReadBuf(mpt::String::maybeNullTerminated, sampleHeader.name);
 
 				if(loadFlags & loadSampleData)
 				{

@@ -151,7 +151,7 @@ static std::vector<SAMPLEINDEX> AllocateXMSamples(CSoundFile &sndFile, SAMPLEIND
 
 	for(SAMPLEINDEX i = 0; i < numSamples; i++)
 	{
-		SAMPLEINDEX candidateSlot = sndFile.GetNumSamples() + 1;
+		SAMPLEINDEX candidateSlot = mpt::saturate_cast<SAMPLEINDEX>(sndFile.GetNumSamples() + 1u + i);
 
 		if(candidateSlot >= MAX_SAMPLES)
 		{
@@ -223,13 +223,7 @@ static std::vector<SAMPLEINDEX> AllocateXMSamples(CSoundFile &sndFile, SAMPLEIND
 		}
 
 		if(candidateSlot < MAX_SAMPLES)
-		{
 			foundSlots.push_back(candidateSlot);
-			if(candidateSlot > sndFile.GetNumSamples())
-			{
-				sndFile.m_nSamples = candidateSlot;
-			}
-		}
 	}
 
 	return foundSlots;
@@ -667,7 +661,7 @@ bool CSoundFile::ReadXM(FileReader &file, ModLoadingFlags loadFlags)
 		} else if(const auto firstNull = songName.find('\0'); firstNull != std::string_view::npos)
 		{
 			// FT2 pads the song title with spaces, some other trackers use null chars
-			// PlayerPRO filles the remaining buffer after the null terminator with space characters.
+			// PlayerPRO fills the remaining buffer after the null terminator with space characters.
 			// PlayerPRO does not support song restart position.
 			if(fileHeader.restartPos)
 				madeWith = verFT2Clone | verNewModPlug | verEmptyOrders;
@@ -780,6 +774,7 @@ bool CSoundFile::ReadXM(FileReader &file, ModLoadingFlags loadFlags)
 	bool instrumentWithSamplesEncountered = false;
 
 	// Reading instruments
+	Samples.reserve(m_nInstruments);
 	for(INSTRUMENTINDEX instr = 1; instr <= m_nInstruments; instr++)
 	{
 		if(!AllocateInstrument(instr))
@@ -887,6 +882,11 @@ bool CSoundFile::ReadXM(FileReader &file, ModLoadingFlags loadFlags)
 
 			// Read sample headers
 			std::vector<SAMPLEINDEX> sampleSlots = AllocateXMSamples(*this, instrHeader.numSamples);
+			if(!sampleSlots.empty())
+			{
+				if(SAMPLEINDEX maxSample = *std::max_element(sampleSlots.begin(), sampleSlots.end()); maxSample > GetNumSamples())
+					SetNumSamples(maxSample);
+			}
 
 			// Update sample assignment map
 			for(size_t k = 0 + 12; k < 96 + 12; k++)
@@ -1272,7 +1272,7 @@ bool CSoundFile::SaveXM(std::ostream &f, bool compatibilityExport)
 	if(m_nInstruments > 0)
 		fileHeader.instruments = writeInstruments = m_nInstruments;
 	else
-		fileHeader.instruments = writeInstruments = m_nSamples;
+		fileHeader.instruments = writeInstruments = GetNumSamples();
 
 	if(m_SongFlags[SONG_LINEARSLIDES]) fileHeader.flags |= XMFileHeader::linearSlides;
 	if(m_SongFlags[SONG_EXFILTERRANGE] && !compatibilityExport) fileHeader.flags |= XMFileHeader::extendedFilterRange;

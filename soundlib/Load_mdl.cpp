@@ -563,7 +563,7 @@ bool CSoundFile::ReadMDL(FileReader &file, ModLoadingFlags loadFlags)
 				break;
 
 			if(sampleIndex > GetNumSamples())
-				m_nSamples = sampleIndex;
+				SetNumSamples(sampleIndex);
 
 			ModSample &sample = Samples[sampleIndex];
 			sample.Initialize();

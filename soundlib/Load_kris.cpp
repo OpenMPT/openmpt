@@ -63,10 +63,10 @@ bool CSoundFile::ReadKRIS(FileReader &file, ModLoadingFlags loadFlags)
 	file.Seek(0);
 	file.ReadString<mpt::String::spacePadded>(m_songName, 22);
 
-	m_nSamples = 31;
+	SetNumSamples(31);
 	uint32 invalidBytes = 0;
 	uint8 numSynthWaveforms = 0;
-	for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
 		MODSampleHeader sampleHeader;
 		file.ReadStruct(sampleHeader);
@@ -147,7 +147,7 @@ bool CSoundFile::ReadKRIS(FileReader &file, ModLoadingFlags loadFlags)
 			maxTrack = std::max(tracks[ord][0], maxTrack);
 		}
 		file.Seek(tracksOffset + (maxTrack + 1u) * 256u);
-		for(SAMPLEINDEX smp = 1; smp <= m_nSamples; smp++)
+		for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 			if(Samples[smp].nLength)
 			{
 				SampleIO(

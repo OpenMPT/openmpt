@@ -1016,7 +1016,7 @@ bool CSoundFile::ReadDMF(FileReader &file, ModLoadingFlags loadFlags)
 	// Read sample headers + data
 	FileReader sampleDataChunk = chunks.GetChunk(DMFChunk::idSMPD);
 	chunk = chunks.GetChunk(DMFChunk::idSMPI);
-	m_nSamples = chunk.ReadUint8();
+	SetNumSamples(chunk.ReadUint8());
 
 	for(SAMPLEINDEX smp = 1; smp <= GetNumSamples(); smp++)
 	{
