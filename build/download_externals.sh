@@ -7,6 +7,8 @@ set -e
 cd build 2>&1 > /dev/null || true
 cd ..
 
+MPT_USER_AGENT="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
 function download () {
  set -e
  MPT_GET_FILE_NAME="$1"
@@ -36,19 +38,23 @@ function download () {
    echo "Downloading '$MPT_GET_FILE_NAME' from '$URL' ..."
    if [ -t 1 ] ; then
     if command -v wcurl &> /dev/null ; then
-     wcurl --curl-options="--progress-bar" "$URL" --output "$MPT_GET_FILE_NAME" || true
+     echo "user-agent = \"$MPT_USER_AGENT\"" > curl.cfg
+     wcurl --curl-options="--config curl.cfg --progress-bar " "$URL" --output "$MPT_GET_FILE_NAME" || true
+     rm curl.cfg
     elif command -v curl &> /dev/null ; then
-     curl --progress-bar --location -o "$MPT_GET_FILE_NAME" "$URL" || true
+     curl --user-agent "$MPT_USER_AGENT" --progress-bar --location -o "$MPT_GET_FILE_NAME" "$URL" || true
     elif command -v wget &> /dev/null ; then
-     wget --progress=bar:force -O "$MPT_GET_FILE_NAME" "$URL" || true
+     wget --user-agent="$MPT_USER_AGENT" --progress=bar:force -O "$MPT_GET_FILE_NAME" "$URL" || true
     fi
    else
     if command -v wcurl &> /dev/null ; then
-     wcurl --curl-options="--no-progress-meter" "$URL" --output "$MPT_GET_FILE_NAME" || true
+     echo "user-agent = \"$MPT_USER_AGENT\"" > curl.cfg
+     wcurl --curl-options="--config curl.cfg --no-progress-meter" "$URL" --output "$MPT_GET_FILE_NAME" || true
+     rm curl.cfg
     elif command -v curl &> /dev/null ; then
-     curl --silent --show-error --location -o "$MPT_GET_FILE_NAME" "$URL" || true
+     curl --silent --show-error --user-agent "$MPT_USER_AGENT" --location -o "$MPT_GET_FILE_NAME" "$URL" || true
     elif command -v wget &> /dev/null ; then
-     wget --no-verbose -O "$MPT_GET_FILE_NAME" "$URL" || true
+     wget --user-agent="$MPT_USER_AGENT" --no-verbose -O "$MPT_GET_FILE_NAME" "$URL" || true
     fi
    fi
    echo "Verifying '$URL' ..."
