@@ -1025,48 +1025,28 @@ void CDoWaveConvert::Run()
 		std::unique_ptr<std::array<int16, MIXBUFFERSIZE * 4>>,
 		std::unique_ptr<std::array<int8, MIXBUFFERSIZE * 4>>,
 		std::unique_ptr<std::array<uint8, MIXBUFFERSIZE * 4>>> bufferData;
-	union AnyBufferSamplePointer
-	{
-		double *float64;
-		float *float32;
-		int32 *int32;
-		int24 *int24;
-		int16 *int16;
-		int8 *int8;
-		uint8 *uint8;
-		void *any;
-	};
-	AnyBufferSamplePointer buffer;
-	buffer.any = nullptr;
 	switch(fileEnc->GetSampleFormat())
 	{
 	case SampleFormat::Float64:
 		bufferData = std::make_unique<std::array<double, MIXBUFFERSIZE * 4>>();
-		buffer.float64 = std::get<0>(bufferData)->data();
 		break;
 	case SampleFormat::Float32:
 		bufferData = std::make_unique<std::array<float, MIXBUFFERSIZE * 4>>();
-		buffer.float32 = std::get<1>(bufferData)->data();
 		break;
 	case SampleFormat::Int32:
 		bufferData = std::make_unique<std::array<int32, MIXBUFFERSIZE * 4>>();
-		buffer.int32 = std::get<2>(bufferData)->data();
 		break;
 	case SampleFormat::Int24:
 		bufferData = std::make_unique<std::array<int24, MIXBUFFERSIZE * 4>>();
-		buffer.int24 = std::get<3>(bufferData)->data();
 		break;
 	case SampleFormat::Int16:
 		bufferData = std::make_unique<std::array<int16, MIXBUFFERSIZE * 4>>();
-		buffer.int16 = std::get<4>(bufferData)->data();
 		break;
 	case SampleFormat::Int8:
 		bufferData = std::make_unique<std::array<int8, MIXBUFFERSIZE * 4>>();
-		buffer.int8 = std::get<5>(bufferData)->data();
 		break;
 	case SampleFormat::Unsigned8:
 		bufferData = std::make_unique<std::array<uint8, MIXBUFFERSIZE * 4>>();
-		buffer.uint8 = std::get<6>(bufferData)->data();
 		break;
 	}
 
@@ -1136,30 +1116,12 @@ void CDoWaveConvert::Run()
 			lRead = ReadInterleaved(m_SndFile, normalizeBuffer, channels, MIXBUFFERSIZE, dithers);
 		} else
 		{
-			switch(fileEnc->GetSampleFormat())
-			{
-			case SampleFormat::Float64:
-				lRead = ReadInterleaved(m_SndFile, buffer.float64, channels, MIXBUFFERSIZE, dithers);
-				break;
-			case SampleFormat::Float32:
-				lRead = ReadInterleaved(m_SndFile, buffer.float32, channels, MIXBUFFERSIZE, dithers);
-				break;
-			case SampleFormat::Int32:
-				lRead = ReadInterleaved(m_SndFile, buffer.int32, channels, MIXBUFFERSIZE, dithers);
-				break;
-			case SampleFormat::Int24:
-				lRead = ReadInterleaved(m_SndFile, buffer.int24, channels, MIXBUFFERSIZE, dithers);
-				break;
-			case SampleFormat::Int16:
-				lRead = ReadInterleaved(m_SndFile, buffer.int16, channels, MIXBUFFERSIZE, dithers);
-				break;
-			case SampleFormat::Int8:
-				lRead = ReadInterleaved(m_SndFile, buffer.int8, channels, MIXBUFFERSIZE, dithers);
-				break;
-			case SampleFormat::Unsigned8:
-				lRead = ReadInterleaved(m_SndFile, buffer.uint8, channels, MIXBUFFERSIZE, dithers);
-				break;
-			}
+			std::visit(
+				[&](auto &buffer)
+				{
+					lRead = ReadInterleaved(m_SndFile, buffer->data(), channels, MIXBUFFERSIZE, dithers);
+				},
+				bufferData);
 		}
 
 		// Process cue points (add base offset), if there are any to process.
@@ -1205,30 +1167,12 @@ void CDoWaveConvert::Run()
 		{
 
 			const std::streamoff oldPos = static_cast<std::streamoff>(fileStream.tellp());
-			switch(fileEnc->GetSampleFormat())
-			{
-			case SampleFormat::Float64:
-				fileEnc->WriteInterleaved(lRead, buffer.float64);
-				break;
-			case SampleFormat::Float32:
-				fileEnc->WriteInterleaved(lRead, buffer.float32);
-				break;
-			case SampleFormat::Int32:
-				fileEnc->WriteInterleaved(lRead, buffer.int32);
-				break;
-			case SampleFormat::Int24:
-				fileEnc->WriteInterleaved(lRead, buffer.int24);
-				break;
-			case SampleFormat::Int16:
-				fileEnc->WriteInterleaved(lRead, buffer.int16);
-				break;
-			case SampleFormat::Int8:
-				fileEnc->WriteInterleaved(lRead, buffer.int8);
-				break;
-			case SampleFormat::Unsigned8:
-				fileEnc->WriteInterleaved(lRead, buffer.uint8);
-				break;
-			}
+			std::visit(
+				[&](auto &buffer)
+				{
+					fileEnc->WriteInterleaved(lRead, buffer->data());
+				},
+				bufferData);
 			const std::streamoff newPos = static_cast<std::streamoff>(fileStream.tellp());
 			bytesWritten += static_cast<uint64>(newPos - oldPos);
 
@@ -1312,58 +1256,21 @@ void CDoWaveConvert::Run()
 			std::visit(
 				[&](auto& ditherInstance)
 				{
-					switch(fileEnc->GetSampleFormat())
-					{
-					case SampleFormat::Unsigned8:
-						ConvertBufferMixInternalToBuffer<false>(mpt::audio_span_interleaved<uint8>(buffer.uint8, channels, framesChunk), mpt::audio_span_interleaved<const MixSampleFloat>(normalizeBuffer, channels, framesChunk), ditherInstance, channels, framesChunk);
-						break;
-					case SampleFormat::Int8:
-						ConvertBufferMixInternalToBuffer<false>(mpt::audio_span_interleaved<int8>(buffer.int8, channels, framesChunk), mpt::audio_span_interleaved<const MixSampleFloat>(normalizeBuffer, channels, framesChunk), ditherInstance, channels, framesChunk);
-						break;
-					case SampleFormat::Int16:
-						ConvertBufferMixInternalToBuffer<false>(mpt::audio_span_interleaved<int16>(buffer.int16, channels, framesChunk), mpt::audio_span_interleaved<const MixSampleFloat>(normalizeBuffer, channels, framesChunk), ditherInstance, channels, framesChunk);
-						break;
-					case SampleFormat::Int24:
-						ConvertBufferMixInternalToBuffer<false>(mpt::audio_span_interleaved<int24>(buffer.int24, channels, framesChunk), mpt::audio_span_interleaved<const MixSampleFloat>(normalizeBuffer, channels, framesChunk), ditherInstance, channels, framesChunk);
-						break;
-					case SampleFormat::Int32:
-						ConvertBufferMixInternalToBuffer<false>(mpt::audio_span_interleaved<int32>(buffer.int32, channels, framesChunk), mpt::audio_span_interleaved<const MixSampleFloat>(normalizeBuffer, channels, framesChunk), ditherInstance, channels, framesChunk);
-						break;
-					case SampleFormat::Float32:
-						ConvertBufferMixInternalToBuffer<false>(mpt::audio_span_interleaved<float>(buffer.float32, channels, framesChunk), mpt::audio_span_interleaved<const MixSampleFloat>(normalizeBuffer, channels, framesChunk), ditherInstance, channels, framesChunk);
-						break;
-					case SampleFormat::Float64:
-						ConvertBufferMixInternalToBuffer<false>(mpt::audio_span_interleaved<double>(buffer.float64, channels, framesChunk), mpt::audio_span_interleaved<const MixSampleFloat>(normalizeBuffer, channels, framesChunk), ditherInstance, channels, framesChunk);
-						break;
-					default: MPT_ASSERT_NOTREACHED(); break;
-					}
+					std::visit(
+						[&](auto &buffer)
+						{
+							ConvertBufferMixInternalToBuffer<false>(mpt::audio_span_interleaved<std::remove_const<std::remove_reference<decltype(*(buffer->data()))>::type>::type>(buffer->data(), channels, framesChunk), mpt::audio_span_interleaved<const MixSampleFloat>(normalizeBuffer, channels, framesChunk), ditherInstance, channels, framesChunk);
+						},
+						bufferData);
 				},
 				dithers.Variant()
 			);
-			switch(fileEnc->GetSampleFormat())
-			{
-			case SampleFormat::Float64:
-				fileEnc->WriteInterleaved(framesChunk, buffer.float64);
-				break;
-			case SampleFormat::Float32:
-				fileEnc->WriteInterleaved(framesChunk, buffer.float32);
-				break;
-			case SampleFormat::Int32:
-				fileEnc->WriteInterleaved(framesChunk, buffer.int32);
-				break;
-			case SampleFormat::Int24:
-				fileEnc->WriteInterleaved(framesChunk, buffer.int24);
-				break;
-			case SampleFormat::Int16:
-				fileEnc->WriteInterleaved(framesChunk, buffer.int16);
-				break;
-			case SampleFormat::Int8:
-				fileEnc->WriteInterleaved(framesChunk, buffer.int8);
-				break;
-			case SampleFormat::Unsigned8:
-				fileEnc->WriteInterleaved(framesChunk, buffer.uint8);
-				break;
-			}
+			std::visit(
+				[&](auto &buffer)
+				{
+					fileEnc->WriteInterleaved(framesChunk, buffer->data());
+				},
+				bufferData);
 			const std::streamoff newPos = static_cast<std::streamoff>(fileStream.tellp());
 			bytesWritten += static_cast<uint64>(newPos - oldPos);
 
