@@ -7,6 +7,8 @@ set -e
 cd build 2>&1 > /dev/null || true
 cd ..
 
+MPT_USER_AGENT="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
 function download_and_unpack_tar () {
  set -e
  MPT_GET_DESTDIR="$1"
@@ -14,7 +16,7 @@ function download_and_unpack_tar () {
  MPT_GET_FILE="$3"
  MPT_GET_SUBDIR="$4"
  if [ ! -f "$3" ]; then
-  wget "$2" -O "$3"
+  wget --user-agent="$MPT_USER_AGENT" "$2" -O "$3"
  fi
  cd include
   if [ -d "$1" ]; then
@@ -68,7 +70,7 @@ function download () {
  MPT_GET_URL="$1"
  MPT_GET_FILE="$2"
  if [ ! -f "$2" ]; then
-  wget "$1" -O "$2"
+  wget --user-agent="$MPT_USER_AGENT" "$1" -O "$2"
  fi
  return 0
 }
