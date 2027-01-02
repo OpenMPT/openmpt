@@ -219,7 +219,7 @@ struct MixLoopState
 					nSmpCount = DistanceToBufferLength(nPos, SamplePosition(chn.nLength, 0), nInv);
 				}
 				checkDest = false;
-			} else if(chn.dwFlags[CHN_WRAPPED_LOOP] && isAtLoopStart)
+			} else if(chn.dwFlags[CHN_WRAPPED_LOOP] && isAtLoopStart && !nInc.IsNegative())
 			{
 				// We just restarted the loop, so interpolate correctly after wrapping around
 				nSmpCount = DistanceToBufferLength(nPos, SamplePosition(nLoopStart + InterpolationMaxLookahead, 0), nInv);
