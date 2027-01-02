@@ -708,7 +708,7 @@ public:
 	const CSoundFilePlayConfig &GetPlayConfig() const noexcept { return m_PlayConfig; }
 
 	constexpr INSTRUMENTINDEX GetNumInstruments() const noexcept { return m_nInstruments; }
-	MPT_CONSTEXPR20_FUN SAMPLEINDEX GetNumSamples() const noexcept { return Samples.empty() ? SAMPLEINDEX{0} : mpt::saturate_cast<SAMPLEINDEX>(Samples.size() - 1); }
+	MPT_CONSTEXPR20_CONTAINER_FUN SAMPLEINDEX GetNumSamples() const noexcept { return Samples.empty() ? SAMPLEINDEX{0} : mpt::saturate_cast<SAMPLEINDEX>(Samples.size() - 1); }
 	constexpr PATTERNINDEX GetCurrentPattern() const noexcept { return m_PlayState.m_nPattern; }
 	constexpr ORDERINDEX GetCurrentOrder() const noexcept { return m_PlayState.m_nCurrentOrder; }
 	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE CHANNELINDEX GetNumChannels() const noexcept { return static_cast<CHANNELINDEX>(ChnSettings.size()); }
