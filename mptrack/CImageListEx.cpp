@@ -9,6 +9,7 @@
 
 #include "stdafx.h"
 #include "CImageListEx.h"
+#include "DarkMode.h"
 #include "Image.h"
 #include "MPTrackUtil.h"
 #include "../misc/mptColor.h"
@@ -31,7 +32,7 @@ bool CImageListEx::Create(UINT resourceID, int cx, int cy, int nInitial, int nGr
 		return false;
 	}
 
-	const RawGDIDIB::Pixel buttonColor = GetSysColor(COLOR_BTNFACE);
+	const RawGDIDIB::Pixel buttonColor = DarkMode::GetSysColor(COLOR_BTNFACE);
 	const bool isDark = mpt::Color::GetLuma(buttonColor.r, buttonColor.g, buttonColor.b) < 128;
 	if(isDark)
 	{

@@ -29,6 +29,7 @@
 #include "openmpt/sounddevice/SoundDevice.hpp"
 #include "StreamEncoderSettings.h"
 #include "Settings.h"
+#include "DarkMode.h"
 
 #include <array>
 #include <bitset>
@@ -358,6 +359,9 @@ template<> inline TimelineFormat FromSettingValue(const SettingValue &val) { ret
 
 template<> inline SettingValue ToSettingValue(const DefaultChannelColors & val) { return SettingValue(int32(val)); }
 template<> inline DefaultChannelColors FromSettingValue(const SettingValue& val) { return DefaultChannelColors(val.as<int32>()); }
+
+template<> inline SettingValue ToSettingValue(const DarkModePreference &val) { return SettingValue(int32(val)); }
+template<> inline DarkModePreference FromSettingValue(const SettingValue &val) { return DarkModePreference(val.as<int32>()); }
 
 template<> inline SettingValue ToSettingValue(const DPIAwarenessMode &val) { return SettingValue(int32(val)); }
 template<> inline DPIAwarenessMode FromSettingValue(const SettingValue &val) { return DPIAwarenessMode(val.as<int32>()); }
@@ -736,6 +740,7 @@ public:
 	Setting<bool> showQuickStart;
 	Setting<bool> gbMdiMaximize;
 	Setting<DPIAwarenessMode> dpiAwareness;
+	Setting<DarkModePreference> darkMode;
 	Setting<LONG> glTreeSplitRatio;
 	Setting<LONG> glTreeWindowWidth;
 	Setting<LONG> glGeneralWindowHeight;

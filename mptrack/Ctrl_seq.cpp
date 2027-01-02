@@ -11,6 +11,7 @@
 
 #include "stdafx.h"
 #include "Ctrl_pat.h"
+#include "DarkMode.h"
 #include "Globals.h"
 #include "HighDPISupport.h"
 #include "InputHandler.h"
@@ -782,9 +783,9 @@ void COrderList::OnPaint()
 	CPaintDC dc(this);
 	HGDIOBJ oldFont = dc.SelectObject(m_hFont);
 	HGDIOBJ oldPen = dc.SelectStockObject(DC_PEN);
-	const auto separatorColor = GetSysColor(COLOR_WINDOW) ^ 0x808080;
-	const auto colorText = GetSysColor(COLOR_WINDOWTEXT), colorInvalid = GetSysColor(COLOR_GRAYTEXT), colorTextSel = GetSysColor(COLOR_HIGHLIGHTTEXT);
-	const auto windowColor = GetSysColor(COLOR_WINDOW), highlightColor = GetSysColor(COLOR_HIGHLIGHT), faceColor = GetSysColor(COLOR_BTNFACE);
+	const auto separatorColor = DarkMode::GetSysColor(COLOR_WINDOW) ^ 0x808080;
+	const auto colorText = DarkMode::GetSysColor(COLOR_WINDOWTEXT), colorInvalid = DarkMode::GetSysColor(COLOR_GRAYTEXT), colorTextSel = DarkMode::GetSysColor(COLOR_HIGHLIGHTTEXT);
+	const auto windowColor = DarkMode::GetSysColor(COLOR_WINDOW), highlightColor = DarkMode::GetSysColor(COLOR_HIGHLIGHT), faceColor = DarkMode::GetSysColor(COLOR_BTNFACE);
 
 	dc.SetDCPenColor(separatorColor);
 

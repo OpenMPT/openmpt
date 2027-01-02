@@ -11,6 +11,8 @@
 
 #include "stdafx.h"
 #include "TrackerSettings.h"
+#include "ColorSchemes.h"
+#include "DarkMode.h"
 #include "ExceptionHandler.h"
 #include "HighDPISupport.h"
 #include "Mainfrm.h"
@@ -175,6 +177,7 @@ TrackerSettings::TrackerSettings(SettingsContainer &conf)
 	, showQuickStart(conf, UL_("Display"), UL_("ShowQuickStart"), true)
 	, gbMdiMaximize(conf, UL_("Display"), UL_("MDIMaximize"), true)
 	, dpiAwareness(conf, UL_("Display"), UL_("DPIAwareness"), DPIAwarenessMode::PerMonitorDPIAware)
+	, darkMode(conf, UL_("Display"), UL_("DarkMode"), DarkModePreference::FollowSystem)
 	, glTreeSplitRatio(conf, UL_("Display"), UL_("MDITreeRatio"), 128)
 	, glTreeWindowWidth(conf, UL_("Display"), UL_("MDITreeWidth"), 160)
 	, glGeneralWindowHeight(conf, UL_("Display"), UL_("MDIGeneralHeight"), 222)
@@ -409,6 +412,18 @@ TrackerSettings::TrackerSettings(SettingsContainer &conf)
 #endif
 	// Display (Colors)
 	GetDefaultColourScheme(rgbCustomColors);
+	if(FirstRun && DarkMode::ShouldUse(darkMode))
+	{
+		// Explicitly write the dark colors instead of just using them as defaults: They have to end up in the settings file,
+		// because the next start is not going to be the first run anymore.
+		for(const auto &c : DefaultDarkColorScheme.colors)
+		{
+			const mpt::ustring colorName = MPT_UFORMAT("Color{}")(mpt::ufmt::dec0<2>(static_cast<int>(c.id)));
+			const uint32 defaultColor = rgbCustomColors[c.id];
+			if(conf.Read<uint32>(UL_("Display"), colorName, defaultColor) == defaultColor)
+				conf.Write<uint32>(UL_("Display"), colorName, c.color);
+		}
+	}
 	for(int ncol = 0; ncol < MAX_MODCOLORS; ncol++)
 	{
 		const mpt::ustring colorName = MPT_UFORMAT("Color{}")(mpt::ufmt::dec0<2>(ncol));

@@ -418,6 +418,7 @@ protected:
 	void AddToolBarMenuEntries(CMenu &menu) const;
 
 	void RecreateImageLists();
+	void UpdateDarkMode();
 	void SetupStatusBarSizes();
 
 public:
@@ -448,6 +449,7 @@ protected:
 	afx_msg void OnClose();
 	afx_msg void OnTimer(UINT_PTR);
 	afx_msg LRESULT OnDPIChanged(WPARAM, LPARAM);
+	afx_msg void OnSettingChange(UINT flags, LPCTSTR section);
 
 	afx_msg void OnPluginManager();
 	afx_msg void OnClipboardManager();

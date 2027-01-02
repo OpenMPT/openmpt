@@ -13,6 +13,7 @@
 #include "openmpt/all/BuildSettings.hpp"
 
 #include "CDecimalSupport.h"
+#include "DarkMode.h"
 #include "DialogBase.h"
 #include "ResizableDialog.h"
 #include "../soundlib/Sndfile.h"
@@ -69,7 +70,7 @@ protected:
 class CLegacyPlaybackSettingsDlg : public ResizableDialog
 {
 protected:
-	CCheckListBox m_CheckList;
+	DarkMode::CheckListBox m_CheckList;
 	PlayBehaviourSet m_playBehaviour;
 	MODTYPE m_modType;
 

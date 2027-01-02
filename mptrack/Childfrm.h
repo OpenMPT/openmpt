@@ -98,7 +98,13 @@ protected:
 	static CChildFrame *m_lastActiveFrame;
 	static int glMdiOpenCount;
 
-	CSplitterWnd m_wndSplitter;
+	class SplitterWnd : public CSplitterWnd
+	{
+	protected:
+		void OnDrawSplitter(CDC *dc, ESplitType type, const CRect &rect) override;
+	};
+
+	SplitterWnd m_wndSplitter;
 	HWND m_hWndCtrl = nullptr, m_hWndView = nullptr;
 	GeneralViewState m_ViewGeneral;
 	PatternViewState m_ViewPatterns;
